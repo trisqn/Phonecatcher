@@ -39,6 +39,10 @@ docker compose up -d postgres
 Flyway applies migrations automatically at startup. The local database defaults to port 5432;
 database name, username, password, and port are configurable in `.env`.
 
+The connection pool is declared in `config/DatabaseConfiguration` (HikariCP) and reads its values
+from `spring.datasource.*` in `application.properties`. Optional pool settings:
+`DB_POOL_MAX_SIZE` (default 10) and `DB_CONNECTION_TIMEOUT_MS` (default 30000).
+
 ## API documentation
 
 - Swagger UI: <http://localhost:8080/swagger-ui/index.html>
@@ -47,6 +51,19 @@ database name, username, password, and port are configurable in `.env`.
 The API is versioned under `/api/v1`. Public endpoints include active category lookup,
 active warning lookup, and warning synchronization. Reporting and disputes require a JWT.
 Administrative endpoints require `ADMIN`; dispute review requires `MODERATOR` or `ADMIN`.
+
+### Error responses
+
+Every error, including 401, 403 and 500, has the same body: a stable code and one general sentence.
+Internal details (exception messages, stack traces, paths) are never returned.
+
+```json
+{"code": "VALIDATION_FAILED", "message": "Invalid request: email must be a well-formed email address"}
+```
+
+Common codes: `VALIDATION_FAILED`, `MALFORMED_REQUEST`, `INVALID_PARAMETER`, `INVALID_CREDENTIALS`,
+`UNAUTHORIZED`, `FORBIDDEN`, `RESOURCE_NOT_FOUND`, `CATEGORY_NOT_FOUND`, `DISPUTE_CONFLICT`,
+`INTERNAL_ERROR`.
 
 ## Authentication and a basic flow
 
