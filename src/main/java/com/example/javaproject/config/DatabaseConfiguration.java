@@ -22,12 +22,6 @@ import org.springframework.context.annotation.Configuration;
 public class DatabaseConfiguration {
 
     /**
-     * Creates the configuration.
-     */
-    public DatabaseConfiguration() {
-    }
-
-    /**
      * Builds the HikariCP connection pool used by JPA, Flyway and JDBC access.
      *
      * <p>When Spring Boot supplies {@link JdbcConnectionDetails} (for example, through the

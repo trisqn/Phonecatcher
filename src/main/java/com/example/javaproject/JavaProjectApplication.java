@@ -12,12 +12,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class JavaProjectApplication {
 
     /**
-     * Creates the application entry-point class.
-     */
-    public JavaProjectApplication() {
-    }
-
-    /**
      * Starts the Spring Boot application.
      *
      * @param args command-line application arguments

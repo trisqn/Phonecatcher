@@ -25,12 +25,6 @@ public final class WarningRules {
             .thenComparing(CategoryTally::firstReportId, Comparator.reverseOrder());
 
     /**
-     * Creates the rules.
-     */
-    public WarningRules() {
-    }
-
-    /**
      * Decides what should happen to a phone number's warning after its reports changed.
      *
      * @param tallies counted reports per category; empty if the number has none
@@ -123,7 +117,6 @@ public final class WarningRules {
      * Outcome of {@link #evaluate}.
      */
     public sealed interface Decision {
-
         /** The number has no active warning and does not reach the threshold. */
         record NoWarning() implements Decision {
         }

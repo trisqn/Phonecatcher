@@ -21,12 +21,6 @@ import java.util.Map;
 public class ErrorResponseConfiguration {
 
     /**
-     * Creates the configuration.
-     */
-    public ErrorResponseConfiguration() {
-    }
-
-    /**
      * Builds error attributes that expose only a generic code and message for the response status,
      * never the path, timestamp, exception class or stack trace.
      *

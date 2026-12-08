@@ -13,12 +13,6 @@ public class PhoneNumberNormalizer {
     private final PhoneNumberUtil phoneNumberUtil = PhoneNumberUtil.getInstance();
 
     /**
-     * Creates a normalizer using the shared libphonenumber metadata.
-     */
-    public PhoneNumberNormalizer() {
-    }
-
-    /**
      * Validates and converts an international phone number to E.164 format.
      *
      * @param input user-supplied phone number

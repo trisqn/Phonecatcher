@@ -47,12 +47,6 @@ public class GlobalExceptionHandler {
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
-     * Creates the centralized API exception handler.
-     */
-    public GlobalExceptionHandler() {
-    }
-
-    /**
      * Maps duplicate email registration to an HTTP conflict response.
      *
      * @param exception duplicate-email failure

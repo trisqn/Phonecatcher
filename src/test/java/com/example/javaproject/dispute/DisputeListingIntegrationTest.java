@@ -4,36 +4,25 @@ import com.example.javaproject.PostgresIntegrationTestBase;
 import com.example.javaproject.dispute.dto.DisputeResponse;
 import com.example.javaproject.dispute.dto.ReviewDisputeRequest;
 import com.example.javaproject.dispute.service.DisputeService;
-import com.example.javaproject.entity.CommunicationChannel;
-import com.example.javaproject.entity.FraudCategory;
-import com.example.javaproject.entity.PhoneNumber;
-import com.example.javaproject.entity.Report;
 import com.example.javaproject.entity.User;
 import com.example.javaproject.entity.UserRole;
 import com.example.javaproject.entity.Warning;
-import com.example.javaproject.entity.WarningStatus;
-import com.example.javaproject.category.repository.FraudCategoryRepository;
-import com.example.javaproject.phonenumber.repository.PhoneNumberRepository;
-import com.example.javaproject.report.repository.ReportRepository;
-import com.example.javaproject.auth.repository.UserRepository;
-import com.example.javaproject.warning.repository.WarningRepository;
-import com.example.javaproject.warning.service.WarningService;
+import com.example.javaproject.support.TestDataFactory;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
+import static com.example.javaproject.support.TestAuthentication.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -47,6 +36,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DisputeListingIntegrationTest extends PostgresIntegrationTestBase {
 
     @Autowired
+    private TestDataFactory testData;
+
+    @Autowired
     private MockMvc mockMvc;
 
     @Autowired
@@ -55,33 +47,15 @@ class DisputeListingIntegrationTest extends PostgresIntegrationTestBase {
     @Autowired
     private DisputeService disputeService;
 
-    @Autowired
-    private WarningService warningService;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private PhoneNumberRepository phoneNumberRepository;
-
-    @Autowired
-    private FraudCategoryRepository categoryRepository;
-
-    @Autowired
-    private ReportRepository reportRepository;
-
-    @Autowired
-    private WarningRepository warningRepository;
-
     // ----- GET /api/v1/disputes/mine -----
 
     @Test
     void myDisputesReturnsOnlyCallersDisputesNewestFirstWithReviewOutcome() throws Exception {
-        User caller = saveUser("caller", UserRole.USER);
-        User otherUser = saveUser("other", UserRole.USER);
-        User moderator = saveUser("moderator", UserRole.MODERATOR);
-        Warning firstWarning = createActiveWarning();
-        Warning secondWarning = createActiveWarning();
+        User caller = testData.user(UserRole.USER);
+        User otherUser = testData.user(UserRole.USER);
+        User moderator = testData.user(UserRole.MODERATOR);
+        Warning firstWarning = testData.activeWarning();
+        Warning secondWarning = testData.activeWarning();
 
         DisputeResponse olderDispute = submit(firstWarning, caller, "First reason.");
         DisputeResponse otherUsersDispute = submit(firstWarning, otherUser, "Someone else.");
@@ -111,7 +85,7 @@ class DisputeListingIntegrationTest extends PostgresIntegrationTestBase {
 
     @Test
     void myDisputesIsEmptyForUserWithoutDisputes() throws Exception {
-        User caller = saveUser("no-disputes", UserRole.USER);
+        User caller = testData.user(UserRole.USER);
 
         mockMvc.perform(get("/api/v1/disputes/mine").with(as(caller)))
                 .andExpect(status().isOk())
@@ -174,7 +148,7 @@ class DisputeListingIntegrationTest extends PostgresIntegrationTestBase {
 
     @Test
     void administratorCanReadModerationHistory() throws Exception {
-        User admin = saveUser("admin", UserRole.ADMIN);
+        User admin = testData.user(UserRole.ADMIN);
 
         mockMvc.perform(get("/api/v1/moderation/disputes").param("status", "ACCEPTED").with(as(admin)))
                 .andExpect(status().isOk());
@@ -182,7 +156,7 @@ class DisputeListingIntegrationTest extends PostgresIntegrationTestBase {
 
     @Test
     void unknownStatusIsRejectedAsInvalidParameter() throws Exception {
-        User moderator = saveUser("bad-status", UserRole.MODERATOR);
+        User moderator = testData.user(UserRole.MODERATOR);
 
         mockMvc.perform(get("/api/v1/moderation/disputes").param("status", "PENDING").with(as(moderator)))
                 .andExpect(status().isBadRequest())
@@ -191,7 +165,7 @@ class DisputeListingIntegrationTest extends PostgresIntegrationTestBase {
 
     @Test
     void regularUserCannotReadModerationHistory() throws Exception {
-        User user = saveUser("not-moderator", UserRole.USER);
+        User user = testData.user(UserRole.USER);
 
         mockMvc.perform(get("/api/v1/moderation/disputes").param("status", "ACCEPTED").with(as(user)))
                 .andExpect(status().isForbidden())
@@ -207,14 +181,14 @@ class DisputeListingIntegrationTest extends PostgresIntegrationTestBase {
     // ----- helpers -----
 
     private Fixture createReviewedAndPendingDisputes() {
-        User submitter = saveUser("submitter", UserRole.USER);
-        User moderator = saveUser("reviewer", UserRole.MODERATOR);
+        User submitter = testData.user(UserRole.USER);
+        User moderator = testData.user(UserRole.MODERATOR);
 
-        DisputeResponse firstAccepted = submit(createActiveWarning(), submitter, "Accept me first.");
-        DisputeResponse secondAccepted = submit(createActiveWarning(), submitter, "Accept me second.");
-        DisputeResponse rejected = submit(createActiveWarning(), submitter, "Reject me.");
-        DisputeResponse olderPending = submit(createActiveWarning(), submitter, "Pending one.");
-        DisputeResponse newerPending = submit(createActiveWarning(), submitter, "Pending two.");
+        DisputeResponse firstAccepted = submit(testData.activeWarning(), submitter, "Accept me first.");
+        DisputeResponse secondAccepted = submit(testData.activeWarning(), submitter, "Accept me second.");
+        DisputeResponse rejected = submit(testData.activeWarning(), submitter, "Reject me.");
+        DisputeResponse olderPending = submit(testData.activeWarning(), submitter, "Pending one.");
+        DisputeResponse newerPending = submit(testData.activeWarning(), submitter, "Pending two.");
 
         review(firstAccepted, moderator, "ACCEPTED");
         review(secondAccepted, moderator, "ACCEPTED");
@@ -252,36 +226,4 @@ class DisputeListingIntegrationTest extends PostgresIntegrationTestBase {
         return disputes.valueStream().map(dispute -> dispute.path("id").asLong()).toList();
     }
 
-    private RequestPostProcessor as(User user) {
-        return jwt().jwt(token -> token.subject(user.getEmail()))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
-    }
-
-    private Warning createActiveWarning() {
-        String number = "+3725" + ThreadLocalRandom.current().nextInt(1_000_000, 10_000_000);
-        PhoneNumber phoneNumber = phoneNumberRepository.saveAndFlush(new PhoneNumber(number));
-        FraudCategory category = categoryRepository.findByCode("POLICE").orElseThrow();
-        for (int i = 0; i < 2; i++) {
-            reportRepository.saveAndFlush(new Report(
-                    saveUser("reporter", UserRole.USER),
-                    phoneNumber,
-                    category,
-                    LocalDate.now().minusDays(1),
-                    null,
-                    CommunicationChannel.PHONE_CALL,
-                    null
-            ));
-        }
-        warningService.recalculateForPhoneNumber(phoneNumber.getId());
-        return warningRepository.findFirstByPhoneNumberIdAndStatus(phoneNumber.getId(), WarningStatus.ACTIVE)
-                .orElseThrow();
-    }
-
-    private User saveUser(String prefix, UserRole role) {
-        return userRepository.saveAndFlush(new User(
-                prefix + "-" + UUID.randomUUID() + "@example.test",
-                "hash",
-                role
-        ));
-    }
 }

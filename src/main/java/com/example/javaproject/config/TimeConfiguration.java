@@ -21,12 +21,6 @@ import java.util.Optional;
 public class TimeConfiguration {
 
     /**
-     * Creates the configuration.
-     */
-    public TimeConfiguration() {
-    }
-
-    /**
      * Provides the UTC system clock used by services.
      *
      * @return the application clock

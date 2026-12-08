@@ -42,12 +42,6 @@ import java.util.List;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    /**
-     * Creates the security configuration.
-     */
-    public SecurityConfig() {
-    }
-
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

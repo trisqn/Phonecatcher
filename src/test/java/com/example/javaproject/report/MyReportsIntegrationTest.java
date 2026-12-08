@@ -2,28 +2,25 @@ package com.example.javaproject.report;
 
 import com.example.javaproject.PostgresIntegrationTestBase;
 import com.example.javaproject.entity.User;
-import com.example.javaproject.entity.UserRole;
-import com.example.javaproject.auth.repository.UserRepository;
+import com.example.javaproject.support.TestDataFactory;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
+import static com.example.javaproject.support.TestAuthentication.as;
+import static com.example.javaproject.support.TestAuthentication.asDeletedAccount;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -37,20 +34,20 @@ class MyReportsIntegrationTest extends PostgresIntegrationTestBase {
     private static final LocalDate YESTERDAY = LocalDate.now(ZoneOffset.UTC).minusDays(1);
 
     @Autowired
-    private MockMvc mockMvc;
+    private TestDataFactory testData;
 
     @Autowired
-    private UserRepository userRepository;
+    private MockMvc mockMvc;
 
     @Autowired
     private ObjectMapper objectMapper;
 
     @Test
     void returnsOnlyTheCallersReportsNewestFirstWithFullDetails() throws Exception {
-        User caller = saveUser("caller");
-        User otherUser = saveUser("other");
-        String firstNumber = randomNumber();
-        String secondNumber = randomNumber();
+        User caller = testData.user();
+        User otherUser = testData.user();
+        String firstNumber = TestDataFactory.randomNumber();
+        String secondNumber = TestDataFactory.randomNumber();
 
         long olderReportId = submitReport(caller, firstNumber, "POLICE", "First call");
         long otherUsersReportId = submitReport(otherUser, firstNumber, "POLICE", "Not mine");
@@ -79,8 +76,8 @@ class MyReportsIntegrationTest extends PostgresIntegrationTestBase {
 
     @Test
     void responseDoesNotExposeReporterIdentity() throws Exception {
-        User caller = saveUser("identity");
-        submitReport(caller, randomNumber(), "POLICE", null);
+        User caller = testData.user();
+        submitReport(caller, TestDataFactory.randomNumber(), "POLICE", null);
 
         String body = mockMvc.perform(get("/api/v1/reports/mine").with(as(caller)))
                 .andExpect(status().isOk())
@@ -91,7 +88,7 @@ class MyReportsIntegrationTest extends PostgresIntegrationTestBase {
 
     @Test
     void userWithoutReportsGetsEmptyList() throws Exception {
-        User caller = saveUser("empty");
+        User caller = testData.user();
 
         mockMvc.perform(get("/api/v1/reports/mine").with(as(caller)))
                 .andExpect(status().isOk())
@@ -108,8 +105,7 @@ class MyReportsIntegrationTest extends PostgresIntegrationTestBase {
     @Test
     void validTokenForDeletedAccountIsUnauthorized() throws Exception {
         mockMvc.perform(get("/api/v1/reports/mine")
-                        .with(jwt().jwt(token -> token.subject("missing-" + UUID.randomUUID() + "@example.test"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                        .with(asDeletedAccount("USER")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_FOUND"));
     }
@@ -134,20 +130,4 @@ class MyReportsIntegrationTest extends PostgresIntegrationTestBase {
         return objectMapper.readTree(body).path("id").asLong();
     }
 
-    private RequestPostProcessor as(User user) {
-        return jwt().jwt(token -> token.subject(user.getEmail()))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
-    }
-
-    private User saveUser(String prefix) {
-        return userRepository.saveAndFlush(new User(
-                prefix + "-" + UUID.randomUUID() + "@example.test",
-                "hash",
-                UserRole.USER
-        ));
-    }
-
-    private static String randomNumber() {
-        return "+372556" + ThreadLocalRandom.current().nextInt(10000, 100000);
-    }
 }

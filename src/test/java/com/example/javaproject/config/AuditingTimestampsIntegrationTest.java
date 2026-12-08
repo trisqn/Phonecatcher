@@ -1,19 +1,13 @@
 package com.example.javaproject.config;
 
 import com.example.javaproject.PostgresIntegrationTestBase;
-import com.example.javaproject.auth.repository.UserRepository;
-import com.example.javaproject.category.repository.FraudCategoryRepository;
-import com.example.javaproject.entity.CommunicationChannel;
 import com.example.javaproject.entity.PhoneNumber;
 import com.example.javaproject.entity.Report;
 import com.example.javaproject.entity.User;
-import com.example.javaproject.entity.UserRole;
 import com.example.javaproject.entity.Warning;
-import com.example.javaproject.entity.WarningStatus;
-import com.example.javaproject.phonenumber.repository.PhoneNumberRepository;
-import com.example.javaproject.report.repository.ReportRepository;
+import com.example.javaproject.support.TestDataFactory;
 import com.example.javaproject.warning.repository.WarningRepository;
-import com.example.javaproject.warning.service.WarningService;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,10 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -46,22 +38,10 @@ class AuditingTimestampsIntegrationTest extends PostgresIntegrationTestBase {
     private Clock clock;
 
     @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private PhoneNumberRepository phoneNumberRepository;
-
-    @Autowired
-    private FraudCategoryRepository categoryRepository;
-
-    @Autowired
-    private ReportRepository reportRepository;
+    private TestDataFactory testData;
 
     @Autowired
     private WarningRepository warningRepository;
-
-    @Autowired
-    private WarningService warningService;
 
     static Clock clock() {
         return CLOCK;
@@ -74,9 +54,9 @@ class AuditingTimestampsIntegrationTest extends PostgresIntegrationTestBase {
 
     @Test
     void creationTimestampsComeFromTheApplicationClock() {
-        User user = saveUser();
-        PhoneNumber phoneNumber = phoneNumberRepository.saveAndFlush(new PhoneNumber("+37255800001"));
-        Report report = saveReport(user, phoneNumber);
+        User user = testData.user();
+        PhoneNumber phoneNumber = testData.phoneNumber();
+        Report report = testData.report(user, phoneNumber);
 
         assertThat(user.getCreatedAt()).isEqualTo(CREATED);
         assertThat(phoneNumber.getCreatedAt()).isEqualTo(CREATED);
@@ -85,7 +65,7 @@ class AuditingTimestampsIntegrationTest extends PostgresIntegrationTestBase {
 
     @Test
     void warningUpdateTimeMatchesItsDeactivationTimeWhenWithdrawn() {
-        Warning warning = createActiveWarning("+37255800002");
+        Warning warning = testData.activeWarning();
         assertThat(warning.getCreatedAt()).isEqualTo(CREATED);
         assertThat(warning.getUpdatedAt()).isEqualTo(CREATED);
         assertThat(warning.getActivatedAt()).isEqualTo(CREATED);
@@ -97,34 +77,6 @@ class AuditingTimestampsIntegrationTest extends PostgresIntegrationTestBase {
         assertThat(warning.getDeactivatedAt()).isEqualTo(WITHDRAWN);
         assertThat(warning.getUpdatedAt()).isEqualTo(WITHDRAWN);
         assertThat(warning.getCreatedAt()).isEqualTo(CREATED);
-    }
-
-    private Warning createActiveWarning(String number) {
-        PhoneNumber phoneNumber = phoneNumberRepository.saveAndFlush(new PhoneNumber(number));
-        saveReport(saveUser(), phoneNumber);
-        saveReport(saveUser(), phoneNumber);
-        warningService.recalculateForPhoneNumber(phoneNumber.getId());
-        warningRepository.flush();
-        return warningRepository
-                .findFirstByPhoneNumberIdAndStatus(phoneNumber.getId(), WarningStatus.ACTIVE)
-                .orElseThrow();
-    }
-
-    private User saveUser() {
-        return userRepository.saveAndFlush(new User(
-                "auditing-" + UUID.randomUUID() + "@example.test", "hash", UserRole.USER));
-    }
-
-    private Report saveReport(User reporter, PhoneNumber phoneNumber) {
-        return reportRepository.saveAndFlush(new Report(
-                reporter,
-                phoneNumber,
-                categoryRepository.findByCode("POLICE").orElseThrow(),
-                LocalDate.of(2026, 9, 30),
-                null,
-                CommunicationChannel.PHONE_CALL,
-                null
-        ));
     }
 
     /** A clock the test can move forward, to tell creation and update timestamps apart. */

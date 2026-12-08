@@ -14,12 +14,6 @@ import org.springframework.context.annotation.Configuration;
 public class OpenApiConfiguration {
 
     /**
-     * Creates the OpenAPI configuration.
-     */
-    public OpenApiConfiguration() {
-    }
-
-    /**
      * Builds the OpenAPI definition displayed by the API documentation.
      *
      * @return the application API definition
