@@ -1,5 +1,6 @@
 package com.example.javaproject.report.service;
 
+import com.example.javaproject.auth.service.AccountNotFoundException;
 import com.example.javaproject.entity.CommunicationChannel;
 import com.example.javaproject.entity.FraudCategory;
 import com.example.javaproject.entity.PhoneNumber;
@@ -122,7 +123,7 @@ class ReportServiceTest {
         when(userRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> reportService.getReportsOf(EMAIL))
-                .isInstanceOf(ReporterNotFoundException.class);
+                .isInstanceOf(AccountNotFoundException.class);
 
         verify(reportRepository, never()).findAllByReporterIdOrderByCreatedAtDescIdDesc(any());
     }

@@ -43,6 +43,11 @@ The connection pool is declared in `config/DatabaseConfiguration` (HikariCP) and
 from `spring.datasource.*` in `application.properties`. Optional pool settings:
 `DB_POOL_MAX_SIZE` (default 10) and `DB_CONNECTION_TIMEOUT_MS` (default 30000).
 
+Browser origins allowed by CORS are set with `CORS_ALLOWED_ORIGINS`, a comma-separated list
+(default `http://localhost:5173`), for example
+`CORS_ALLOWED_ORIGINS=http://localhost:5173,https://app.example.com`. CORS applies only to
+browsers; the mobile app is not affected.
+
 ## API documentation
 
 - Swagger UI: <http://localhost:8080/swagger-ui/index.html>

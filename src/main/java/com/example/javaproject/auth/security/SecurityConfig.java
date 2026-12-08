@@ -32,7 +32,9 @@ import tools.jackson.databind.ObjectMapper;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.time.Clock;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
 
 /**
  * Configures HTTP security, authentication, CORS, and JWT support.
@@ -112,9 +114,11 @@ public class SecurityConfig {
     }
 
     @Bean
-    CorsConfigurationSource corsConfigurationSource() {
+    CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.allowed-origins}") String allowedOrigins
+    ) {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(java.util.List.of("http://localhost:5173"));
+        configuration.setAllowedOrigins(parseOrigins(allowedOrigins));
         configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type", "Accept"));
         configuration.setMaxAge(3600L);
@@ -156,5 +160,19 @@ public class SecurityConfig {
                         .accessDeniedHandler(securityErrorHandler)
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
                 .build();
+    }
+
+    /**
+     * Splits the comma-separated {@code app.cors.allowed-origins} value, ignoring surrounding spaces
+     * and empty entries. An empty value allows no browser origins.
+     *
+     * @param allowedOrigins comma-separated origins, for example {@code http://localhost:5173,https://app.example.com}
+     * @return the individual origins
+     */
+    static List<String> parseOrigins(String allowedOrigins) {
+        return Arrays.stream(allowedOrigins.split(","))
+                .map(String::strip)
+                .filter(origin -> !origin.isEmpty())
+                .toList();
     }
 }

@@ -1,6 +1,6 @@
 package com.example.javaproject.dispute.service;
 
-import com.example.javaproject.report.service.ReporterNotFoundException;
+import com.example.javaproject.auth.service.AccountNotFoundException;
 import com.example.javaproject.entity.Dispute;
 import com.example.javaproject.entity.DisputeStatus;
 import com.example.javaproject.entity.WarningStatus;
@@ -64,6 +64,7 @@ public class DisputeService {
      * @throws WarningNotFoundException if the warning does not exist
      * @throws WarningNotActiveException if the warning is not active
      * @throws DuplicateOpenDisputeException if this user already has an open dispute for the warning
+     * @throws AccountNotFoundException if the authenticated account no longer exists
      */
     @Transactional
     public DisputeResponse submitDispute(Long warningId, String submitterEmail, String reason) {
@@ -74,7 +75,7 @@ public class DisputeService {
         }
 
         var submitter = userRepository.findByEmailIgnoreCase(submitterEmail)
-                .orElseThrow(() -> new IllegalStateException("Authenticated account no longer exists"));
+                .orElseThrow(AccountNotFoundException::new);
         if (disputeRepository.existsByWarningIdAndSubmitterIdAndStatus(
                 warningId,
                 submitter.getId(),
@@ -125,12 +126,12 @@ public class DisputeService {
      *
      * @param submitterEmail email of the authenticated account
      * @return the account's disputes, newest first; empty if it has none
-     * @throws ReporterNotFoundException if the authenticated account no longer exists
+     * @throws AccountNotFoundException if the authenticated account no longer exists
      */
     @Transactional(readOnly = true)
     public List<DisputeResponse> getDisputesOf(String submitterEmail) {
         var submitter = userRepository.findByEmailIgnoreCase(submitterEmail)
-                .orElseThrow(ReporterNotFoundException::new);
+                .orElseThrow(AccountNotFoundException::new);
         return disputeRepository.findAllBySubmitterIdOrderBySubmittedAtDescIdDesc(submitter.getId()).stream()
                 .map(this::toResponse)
                 .toList();
@@ -145,6 +146,7 @@ public class DisputeService {
      * @return reviewed dispute
      * @throws DisputeNotFoundException if the dispute does not exist
      * @throws DisputeAlreadyReviewedException if a decision has already been recorded
+     * @throws AccountNotFoundException if the authenticated reviewer account no longer exists
      */
     @Transactional
     public DisputeResponse reviewDispute(
@@ -164,7 +166,7 @@ public class DisputeService {
         }
 
         var reviewer = userRepository.findByEmailIgnoreCase(reviewerEmail)
-                .orElseThrow(() -> new IllegalStateException("Authenticated account no longer exists"));
+                .orElseThrow(AccountNotFoundException::new);
         DisputeStatus decision;
         try {
             decision = DisputeStatus.valueOf(request.decision());

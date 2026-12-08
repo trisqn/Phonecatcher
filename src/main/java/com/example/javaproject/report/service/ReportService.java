@@ -1,5 +1,6 @@
 package com.example.javaproject.report.service;
 
+import com.example.javaproject.auth.service.AccountNotFoundException;
 import com.example.javaproject.entity.PhoneNumber;
 import com.example.javaproject.entity.Report;
 import com.example.javaproject.report.dto.CreateReportRequest;
@@ -82,7 +83,7 @@ public class ReportService {
         }
 
         var reporter = userRepository.findByEmailIgnoreCase(reporterEmail)
-                .orElseThrow(ReporterNotFoundException::new);
+                .orElseThrow(AccountNotFoundException::new);
         String categoryCode = request.categoryCode().trim().toUpperCase(Locale.ROOT);
         var category = categoryRepository.findByCodeAndActiveTrue(categoryCode)
                 .orElseThrow(() -> new CategoryNotAvailableException(categoryCode));
@@ -118,12 +119,12 @@ public class ReportService {
      *
      * @param reporterEmail email of the authenticated account
      * @return the account's reports, newest first; empty if it has none
-     * @throws ReporterNotFoundException if the authenticated account no longer exists
+     * @throws AccountNotFoundException if the authenticated account no longer exists
      */
     @Transactional(readOnly = true)
     public List<ReportResponse> getReportsOf(String reporterEmail) {
         var reporter = userRepository.findByEmailIgnoreCase(reporterEmail)
-                .orElseThrow(ReporterNotFoundException::new);
+                .orElseThrow(AccountNotFoundException::new);
         return reportRepository.findAllByReporterIdOrderByCreatedAtDescIdDesc(reporter.getId()).stream()
                 .map(ReportService::toResponse)
                 .toList();

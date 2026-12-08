@@ -13,7 +13,7 @@ import com.example.javaproject.dispute.service.WarningNotFoundException;
 import com.example.javaproject.phonenumber.service.InvalidPhoneNumberException;
 import com.example.javaproject.report.service.CategoryNotAvailableException;
 import com.example.javaproject.report.service.IncidentDateInFutureException;
-import com.example.javaproject.report.service.ReporterNotFoundException;
+import com.example.javaproject.auth.service.AccountNotFoundException;
 import com.example.javaproject.warning.service.InvalidSyncTimeException;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.slf4j.Logger;
@@ -122,8 +122,8 @@ public class AuthExceptionHandler {
      * @param exception account lookup failure
      * @return the API error response
      */
-    @ExceptionHandler(ReporterNotFoundException.class)
-    ResponseEntity<ApiError> handleMissingReporter(ReporterNotFoundException exception) {
+    @ExceptionHandler(AccountNotFoundException.class)
+    ResponseEntity<ApiError> handleMissingAccount(AccountNotFoundException exception) {
         return error(HttpStatus.UNAUTHORIZED, "ACCOUNT_NOT_FOUND", exception.getMessage());
     }
 

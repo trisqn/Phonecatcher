@@ -1,7 +1,7 @@
 package com.example.javaproject.dispute.service;
 
 import com.example.javaproject.entity.DisputeStatus;
-import com.example.javaproject.report.service.ReporterNotFoundException;
+import com.example.javaproject.auth.service.AccountNotFoundException;
 import com.example.javaproject.repository.DisputeRepository;
 import com.example.javaproject.repository.UserRepository;
 import com.example.javaproject.repository.WarningRepository;
@@ -68,7 +68,7 @@ class DisputeServiceTest {
         when(userRepository.findByEmailIgnoreCase("gone@example.test")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> disputeService.getDisputesOf("gone@example.test"))
-                .isInstanceOf(ReporterNotFoundException.class);
+                .isInstanceOf(AccountNotFoundException.class);
 
         verify(disputeRepository, never()).findAllBySubmitterIdOrderBySubmittedAtDescIdDesc(any());
     }

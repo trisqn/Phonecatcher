@@ -21,7 +21,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +32,11 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -145,6 +152,45 @@ class DisputeServiceIntegrationTest extends PostgresIntegrationTestBase {
     void moderatorCanReadSubmittedDisputes() throws Exception {
         mockMvc.perform(get("/api/v1/moderation/disputes"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void submittingDisputeWithTokenOfDeletedAccountIsUnauthorizedAndCreatesNothing() throws Exception {
+        var warning = createActiveWarning("+37255599994", "dispute-deleted-submitter");
+        long disputesBefore = disputeRepository.count();
+
+        mockMvc.perform(post("/api/v1/warnings/{warningId}/disputes", warning.getId())
+                        .with(tokenOfDeletedAccount("ROLE_USER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\": \"This is my business number.\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_FOUND"));
+
+        assertThat(disputeRepository.count()).isEqualTo(disputesBefore);
+    }
+
+    @Test
+    void reviewingDisputeWithTokenOfDeletedModeratorIsUnauthorizedAndChangesNothing() throws Exception {
+        var warning = createActiveWarning("+37255599995", "dispute-deleted-reviewer");
+        User submitter = saveUser("dispute-deleted-reviewer-submitter@example.test", UserRole.USER);
+        var submitted = disputeService.submitDispute(warning.getId(), submitter.getEmail(), "Please review.");
+
+        mockMvc.perform(put("/api/v1/moderation/disputes/{disputeId}", submitted.id())
+                        .with(tokenOfDeletedAccount("ROLE_MODERATOR"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"decision\": \"ACCEPTED\", \"reviewComment\": \"Looks valid.\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_FOUND"));
+
+        assertThat(disputeRepository.findById(submitted.id()).orElseThrow().getStatus())
+                .isEqualTo(DisputeStatus.SUBMITTED);
+        assertThat(warningRepository.findById(warning.getId()).orElseThrow().getStatus())
+                .isEqualTo(WarningStatus.ACTIVE);
+    }
+
+    private static RequestPostProcessor tokenOfDeletedAccount(String role) {
+        return jwt().jwt(token -> token.subject("deleted-" + java.util.UUID.randomUUID() + "@example.test"))
+                .authorities(new SimpleGrantedAuthority(role));
     }
 
     private com.example.javaproject.entity.Warning createActiveWarning(String number, String suffix) {
