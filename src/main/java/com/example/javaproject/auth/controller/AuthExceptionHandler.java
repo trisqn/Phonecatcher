@@ -73,13 +73,24 @@ public class AuthExceptionHandler {
     }
 
     /**
-     * Maps malformed report values to a client-error response.
+     * Maps an invalid phone number, in a report or a manual check, to a client-error response.
      *
-     * @param exception invalid report input
+     * @param exception phone-number validation failure
      * @return the API error response
      */
-    @ExceptionHandler({InvalidPhoneNumberException.class, IncidentDateInFutureException.class})
-    ResponseEntity<ApiError> handleInvalidReportInput(RuntimeException exception) {
+    @ExceptionHandler(InvalidPhoneNumberException.class)
+    ResponseEntity<ApiError> handleInvalidPhoneNumber(InvalidPhoneNumberException exception) {
+        return error(HttpStatus.BAD_REQUEST, "INVALID_PHONE_NUMBER", exception.getMessage());
+    }
+
+    /**
+     * Maps a future incident date to a client-error response.
+     *
+     * @param exception incident-date validation failure
+     * @return the API error response
+     */
+    @ExceptionHandler(IncidentDateInFutureException.class)
+    ResponseEntity<ApiError> handleFutureIncidentDate(IncidentDateInFutureException exception) {
         return error(HttpStatus.BAD_REQUEST, "INVALID_REPORT", exception.getMessage());
     }
 

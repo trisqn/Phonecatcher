@@ -29,6 +29,17 @@ public interface WarningRepository extends JpaRepository<Warning, Long> {
     List<Warning> findAllByStatusOrderByActivatedAtDesc(WarningStatus status);
 
     /**
+     * Finds the warning in a given state for a normalized phone number, with relations needed for
+     * response mapping. The database allows at most one ACTIVE warning per number.
+     *
+     * @param normalizedNumber phone number in E.164 format
+     * @param status warning state to match
+     * @return the matching warning, if any
+     */
+    @EntityGraph(attributePaths = {"phoneNumber", "dominantCategory"})
+    Optional<Warning> findByPhoneNumberNormalizedNumberAndStatus(String normalizedNumber, WarningStatus status);
+
+    /**
      * Lists warnings of a state updated no later than the initial sync time.
      *
      * @param status warning state to retrieve

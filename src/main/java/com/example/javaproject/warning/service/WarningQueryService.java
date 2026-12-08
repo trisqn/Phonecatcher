@@ -2,7 +2,9 @@ package com.example.javaproject.warning.service;
 
 import com.example.javaproject.entity.WarningStatus;
 import com.example.javaproject.entity.Warning;
+import com.example.javaproject.phonenumber.service.PhoneNumberNormalizer;
 import com.example.javaproject.repository.WarningRepository;
+import com.example.javaproject.warning.dto.PhoneNumberCheckResponse;
 import com.example.javaproject.warning.dto.WarningResponse;
 import com.example.javaproject.warning.dto.WarningSyncResponse;
 import org.springframework.stereotype.Service;
@@ -19,16 +21,23 @@ import java.util.List;
 public class WarningQueryService {
 
     private final WarningRepository warningRepository;
+    private final PhoneNumberNormalizer phoneNumberNormalizer;
     private final Clock clock;
 
     /**
      * Creates the query service with its repository and timestamp source.
      *
      * @param warningRepository persistent warning storage
+     * @param phoneNumberNormalizer validation and normalization of checked numbers
      * @param clock source of server synchronization timestamps
      */
-    public WarningQueryService(WarningRepository warningRepository, Clock clock) {
+    public WarningQueryService(
+            WarningRepository warningRepository,
+            PhoneNumberNormalizer phoneNumberNormalizer,
+            Clock clock
+    ) {
         this.warningRepository = warningRepository;
+        this.phoneNumberNormalizer = phoneNumberNormalizer;
         this.clock = clock;
     }
 
@@ -42,6 +51,25 @@ public class WarningQueryService {
         return warningRepository.findAllByStatusOrderByActivatedAtDesc(WarningStatus.ACTIVE).stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    /**
+     * Checks one phone number for an active warning. Expired and withdrawn warnings are not returned,
+     * and numbers that were never reported are not distinguished from numbers without an active
+     * warning.
+     *
+     * @param phoneNumber user-supplied number including its international calling code
+     * @return the normalized number and its active warning, or a {@code null} warning if there is none
+     * @throws com.example.javaproject.phonenumber.service.InvalidPhoneNumberException if the number is invalid
+     */
+    @Transactional(readOnly = true)
+    public PhoneNumberCheckResponse checkPhoneNumber(String phoneNumber) {
+        String normalizedNumber = phoneNumberNormalizer.normalize(phoneNumber);
+        WarningResponse warning = warningRepository
+                .findByPhoneNumberNormalizedNumberAndStatus(normalizedNumber, WarningStatus.ACTIVE)
+                .map(this::toResponse)
+                .orElse(null);
+        return new PhoneNumberCheckResponse(normalizedNumber, warning);
     }
 
     /**

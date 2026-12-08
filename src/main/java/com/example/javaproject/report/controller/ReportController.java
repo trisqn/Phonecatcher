@@ -14,18 +14,21 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
- * Exposes authenticated report-submission endpoints.
+ * Exposes authenticated report submission and the caller's own report history.
  */
 @RestController
 @RequestMapping("/api/v1/reports")
-@Tag(name = "Reports", description = "Submit authenticated reports about suspicious phone-number activity.")
+@Tag(name = "Reports", description = "Submit authenticated reports about suspicious phone-number activity and list your own reports.")
 @SecurityRequirement(name = "bearerAuth")
 public class ReportController {
 
@@ -65,5 +68,24 @@ public class ReportController {
             @Parameter(hidden = true) Authentication authentication
     ) {
         return reportService.createReport(authentication.getName(), request);
+    }
+
+    /**
+     * Lists the reports submitted by the authenticated account.
+     *
+     * @param authentication authenticated reporter
+     * @return the caller's reports, newest first
+     */
+    @GetMapping("/mine")
+    @Operation(
+            summary = "List my reports",
+            description = "Returns every report submitted by the authenticated user, newest first. Reports by other users are never included.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "The caller's reports; empty if none"),
+                    @ApiResponse(responseCode = "401", description = "Missing or invalid access token",
+                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+            })
+    public List<ReportResponse> getMyReports(@Parameter(hidden = true) Authentication authentication) {
+        return reportService.getReportsOf(authentication.getName());
     }
 }

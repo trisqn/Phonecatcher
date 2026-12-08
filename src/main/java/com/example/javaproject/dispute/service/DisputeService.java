@@ -1,5 +1,6 @@
 package com.example.javaproject.dispute.service;
 
+import com.example.javaproject.report.service.ReporterNotFoundException;
 import com.example.javaproject.entity.Dispute;
 import com.example.javaproject.entity.DisputeStatus;
 import com.example.javaproject.entity.WarningStatus;
@@ -101,13 +102,36 @@ public class DisputeService {
     }
 
     /**
-     * Retrieves disputes currently awaiting a moderation decision.
+     * Retrieves disputes in one state for moderators. Submitted disputes form a work queue and are
+     * returned oldest first; reviewed disputes form a history and are returned most recently reviewed
+     * first.
      *
-     * @return submitted disputes ordered by submission time
+     * @param status dispute state to list
+     * @return matching disputes in the order described above
      */
     @Transactional(readOnly = true)
-    public List<DisputeResponse> getSubmittedDisputes() {
-        return disputeRepository.findAllByStatusOrderBySubmittedAtAsc(DisputeStatus.SUBMITTED).stream()
+    public List<DisputeResponse> getDisputesByStatus(DisputeStatus status) {
+        List<Dispute> disputes = status == DisputeStatus.SUBMITTED
+                ? disputeRepository.findAllByStatusOrderBySubmittedAtAsc(status)
+                : disputeRepository.findAllByStatusOrderByReviewedAtDescIdDesc(status);
+        return disputes.stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    /**
+     * Lists the disputes submitted by the authenticated account, including review outcomes.
+     * Disputes of other accounts are never included.
+     *
+     * @param submitterEmail email of the authenticated account
+     * @return the account's disputes, newest first; empty if it has none
+     * @throws ReporterNotFoundException if the authenticated account no longer exists
+     */
+    @Transactional(readOnly = true)
+    public List<DisputeResponse> getDisputesOf(String submitterEmail) {
+        var submitter = userRepository.findByEmailIgnoreCase(submitterEmail)
+                .orElseThrow(ReporterNotFoundException::new);
+        return disputeRepository.findAllBySubmitterIdOrderBySubmittedAtDescIdDesc(submitter.getId()).stream()
                 .map(this::toResponse)
                 .toList();
     }

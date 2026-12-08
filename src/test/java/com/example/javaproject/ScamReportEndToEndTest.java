@@ -40,6 +40,16 @@ class ScamReportEndToEndTest extends PostgresIntegrationTestBase {
         String secondToken = registerAndLogin("second-" + suffix + "@example.test");
 
         submitReport(firstToken, phoneNumber);
+        HttpResponse<String> checkBeforeThreshold = get("/api/v1/phone-numbers/" + phoneNumber + "/warning");
+        assertThat(checkBeforeThreshold.statusCode()).isEqualTo(200);
+        assertThat(objectMapper.readTree(checkBeforeThreshold.body()).path("warning").isNull()).isTrue();
+
+        HttpResponse<String> myReports = get("/api/v1/reports/mine", firstToken);
+        assertThat(myReports.statusCode()).isEqualTo(200);
+        assertThat(objectMapper.readTree(myReports.body()))
+                .singleElement()
+                .satisfies(report -> assertThat(report.path("phoneNumber").asText()).isEqualTo(phoneNumber));
+
         HttpResponse<String> firstWarnings = get("/api/v1/warnings");
         assertThat(firstWarnings.statusCode()).isEqualTo(200);
         assertThat(objectMapper.readTree(firstWarnings.body()))
@@ -51,6 +61,15 @@ class ScamReportEndToEndTest extends PostgresIntegrationTestBase {
         assertThat(objectMapper.readTree(activeWarnings.body()))
                 .anyMatch(warning -> phoneNumber.equals(warning.path("phoneNumber").asText())
                         && "ACTIVE".equals(warning.path("status").asText()));
+
+        // Real servlet container: a raw '+' in the path must survive, and so must an encoded one.
+        for (String encodedNumber : new String[] {phoneNumber, phoneNumber.replace("+", "%2B")}) {
+            HttpResponse<String> check = get("/api/v1/phone-numbers/" + encodedNumber + "/warning");
+            assertThat(check.statusCode()).isEqualTo(200);
+            JsonNode checkResult = objectMapper.readTree(check.body());
+            assertThat(checkResult.path("phoneNumber").asText()).isEqualTo(phoneNumber);
+            assertThat(checkResult.path("warning").path("status").asText()).isEqualTo("ACTIVE");
+        }
 
         HttpResponse<String> sync = get("/api/v1/sync/warnings");
         assertThat(sync.statusCode()).isEqualTo(200);
@@ -109,6 +128,22 @@ class ScamReportEndToEndTest extends PostgresIntegrationTestBase {
         assertThat(activeWarnings.statusCode()).isEqualTo(200);
         assertThat(objectMapper.readTree(activeWarnings.body()))
                 .noneMatch(warning -> phoneNumber.equals(warning.path("phoneNumber").asText()));
+
+        HttpResponse<String> myDisputes = get("/api/v1/disputes/mine", firstToken);
+        assertThat(myDisputes.statusCode()).isEqualTo(200);
+        assertThat(objectMapper.readTree(myDisputes.body()))
+                .singleElement()
+                .satisfies(dispute -> {
+                    assertThat(dispute.path("id").asLong()).isEqualTo(disputeId);
+                    assertThat(dispute.path("status").asText()).isEqualTo("ACCEPTED");
+                    assertThat(dispute.path("reviewComment").asText()).isEqualTo("The dispute was verified.");
+                });
+
+        HttpResponse<String> history = get("/api/v1/moderation/disputes?status=ACCEPTED", moderatorToken);
+        assertThat(history.statusCode()).isEqualTo(200);
+        assertThat(objectMapper.readTree(history.body()))
+                .anyMatch(dispute -> dispute.path("id").asLong() == disputeId);
+        assertThat(get("/api/v1/moderation/disputes?status=ACCEPTED", firstToken).statusCode()).isEqualTo(403);
 
         HttpResponse<String> sync = get("/api/v1/sync/warnings?updatedAfter=1970-01-01T00:00:00Z");
         assertThat(sync.statusCode()).isEqualTo(200);

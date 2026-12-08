@@ -15,6 +15,18 @@ class PhoneNumberNormalizerTest {
     }
 
     @Test
+    void normalizesNumberWrittenWithDashes() {
+        assertThat(normalizer.normalize("+372-5123-4567")).isEqualTo("+37251234567");
+    }
+
+    @Test
+    void rejectsNumberWhosePlusWasDecodedAsSpace() {
+        // A raw '+' in a query string arrives as a space; the check endpoint takes the number in the path for this reason.
+        assertThatThrownBy(() -> normalizer.normalize(" 37251234567"))
+                .isInstanceOf(InvalidPhoneNumberException.class);
+    }
+
+    @Test
     void rejectsNumbersWithoutInternationalCountryCallingCode() {
         assertThatThrownBy(() -> normalizer.normalize("51234567"))
                 .isInstanceOf(InvalidPhoneNumberException.class);

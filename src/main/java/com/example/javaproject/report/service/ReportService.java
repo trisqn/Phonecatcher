@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -108,10 +109,31 @@ public class ReportService {
                 category.getId()
         );
 
+        return toResponse(report);
+    }
+
+    /**
+     * Lists the reports submitted by the authenticated account. Reports of other accounts are never
+     * included.
+     *
+     * @param reporterEmail email of the authenticated account
+     * @return the account's reports, newest first; empty if it has none
+     * @throws ReporterNotFoundException if the authenticated account no longer exists
+     */
+    @Transactional(readOnly = true)
+    public List<ReportResponse> getReportsOf(String reporterEmail) {
+        var reporter = userRepository.findByEmailIgnoreCase(reporterEmail)
+                .orElseThrow(ReporterNotFoundException::new);
+        return reportRepository.findAllByReporterIdOrderByCreatedAtDescIdDesc(reporter.getId()).stream()
+                .map(ReportService::toResponse)
+                .toList();
+    }
+
+    private static ReportResponse toResponse(Report report) {
         return new ReportResponse(
                 report.getId(),
-                phoneNumber.getNormalizedNumber(),
-                category.getCode(),
+                report.getPhoneNumber().getNormalizedNumber(),
+                report.getCategory().getCode(),
                 report.getIncidentDate(),
                 report.getIncidentTime(),
                 report.getCommunicationChannel(),

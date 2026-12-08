@@ -41,6 +41,24 @@ public interface DisputeRepository extends JpaRepository<Dispute, Long> {
     List<Dispute> findAllByStatusOrderBySubmittedAtAsc(DisputeStatus status);
 
     /**
+     * Retrieves reviewed disputes in a given state with relations needed for response mapping.
+     *
+     * @param status review outcome to retrieve
+     * @return matching disputes, most recently reviewed first; ties are broken by descending id
+     */
+    @EntityGraph(attributePaths = {"warning", "warning.phoneNumber", "submitter", "reviewer"})
+    List<Dispute> findAllByStatusOrderByReviewedAtDescIdDesc(DisputeStatus status);
+
+    /**
+     * Retrieves every dispute submitted by one account with relations needed for response mapping.
+     *
+     * @param submitterId account identifier
+     * @return the account's disputes, newest first; ties are broken by descending id
+     */
+    @EntityGraph(attributePaths = {"warning", "warning.phoneNumber", "submitter", "reviewer"})
+    List<Dispute> findAllBySubmitterIdOrderBySubmittedAtDescIdDesc(Long submitterId);
+
+    /**
      * Locks a dispute row while a moderator records a decision.
      *
      * @param id dispute identifier

@@ -37,6 +37,7 @@ Rakendus ei kinnita telefoninumbri omaniku süüd ega tuvasta konkreetset isikut
 - hoiatuse automaatne loomine;
 - aktiivse hoiatuse domineeriva kategooria uuendamine;
 - aktiivsete hoiatuste avalik vaatamine;
+- ühe telefoninumbri käsitsi kontroll avaliku päringuga (kasutaja sisestab numbri äpis);
 - hoiatuste ajapõhine sünkroonimine;
 - aktiivsete hoiatuste perioodiline aegumine;
 - vaidlustuse esitamine;
@@ -62,7 +63,7 @@ Rakendus ei kinnita telefoninumbri omaniku süüd ega tuvasta konkreetset isikut
 - mikroteenusteks jagamine;
 - sõnumijärjekorrad;
 - keerukas sünkroonimiskursor;
-- reaalajas telefoninumbri kontroll tagarakenduses;
+- sissetuleva kõne automaatne reaalajas kontroll tagarakenduses (see toimub mobiilirakenduse kohalikus andmebaasis);
 - push-teavituste saatmine;
 - telefoninumbri omaniku tuvastamine.
 

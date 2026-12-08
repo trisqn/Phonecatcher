@@ -27,7 +27,8 @@ import java.time.Instant;
         name = "dispute",
         indexes = {
                 @Index(name = "ix_dispute_warning_id", columnList = "warning_id"),
-                @Index(name = "ix_dispute_status", columnList = "status")
+                @Index(name = "ix_dispute_status", columnList = "status"),
+                @Index(name = "ix_dispute_submitter_id", columnList = "submitter_id")
         }
 )
 @Getter

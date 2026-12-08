@@ -145,6 +145,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/warnings").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/sync/warnings").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/phone-numbers/*/warning").permitAll()
                         .requestMatchers("/api/v1/moderation/**").hasAnyRole("MODERATOR", "ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions

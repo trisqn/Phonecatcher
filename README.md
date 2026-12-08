@@ -61,9 +61,18 @@ Internal details (exception messages, stack traces, paths) are never returned.
 {"code": "VALIDATION_FAILED", "message": "Invalid request: email must be a well-formed email address"}
 ```
 
-Common codes: `VALIDATION_FAILED`, `MALFORMED_REQUEST`, `INVALID_PARAMETER`, `INVALID_CREDENTIALS`,
+Common codes: `VALIDATION_FAILED`, `MALFORMED_REQUEST`, `INVALID_PARAMETER`, `INVALID_PHONE_NUMBER`, `INVALID_CREDENTIALS`,
 `UNAUTHORIZED`, `FORBIDDEN`, `RESOURCE_NOT_FOUND`, `CATEGORY_NOT_FOUND`, `DISPUTE_CONFLICT`,
 `INTERNAL_ERROR`.
+
+### Manual number check
+
+`GET /api/v1/phone-numbers/{phoneNumber}/warning` normalizes the number and returns
+`{"phoneNumber": "+37255512345", "warning": {...}}`, or `"warning": null` when there is no active
+warning. A `null` warning does not mean the number is safe. The number must include its
+international calling code. It is passed in the path, not the query string, because a raw `+` in a
+query string is decoded as a space. Automatic checks of incoming calls are done by the mobile app
+against its locally synchronized warnings, not by this endpoint.
 
 ## Authentication and a basic flow
 
@@ -139,10 +148,14 @@ written to application logs.
 | Register / login / current account | `/api/v1/auth/*` | Register/login public; current account requires JWT |
 | List active categories | `GET /api/v1/categories` | Public |
 | Create report | `POST /api/v1/reports` | JWT |
+| List my reports (newest first) | `GET /api/v1/reports/mine` | JWT |
 | List active warnings | `GET /api/v1/warnings` | Public |
+| Check one number manually | `GET /api/v1/phone-numbers/{phoneNumber}/warning` | Public |
 | Synchronize warnings | `GET /api/v1/sync/warnings` | Public |
 | Submit a dispute | `POST /api/v1/warnings/{warningId}/disputes` | JWT |
-| Review disputes | `/api/v1/moderation/disputes` | MODERATOR or ADMIN |
+| List my disputes with review outcome | `GET /api/v1/disputes/mine` | JWT |
+| Dispute queue (`SUBMITTED`, default) or history (`?status=ACCEPTED` / `REJECTED`) | `GET /api/v1/moderation/disputes` | MODERATOR or ADMIN |
+| Review a dispute | `PUT /api/v1/moderation/disputes/{disputeId}` | MODERATOR or ADMIN |
 | Manage categories and warning settings | `/api/v1/admin/**` | ADMIN |
 
 Warnings are risk information based on user-submitted reports, not proof of wrongdoing. The

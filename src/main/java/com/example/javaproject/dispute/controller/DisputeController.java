@@ -5,6 +5,7 @@ import com.example.javaproject.dispute.dto.CreateDisputeRequest;
 import com.example.javaproject.dispute.dto.DisputeResponse;
 import com.example.javaproject.dispute.dto.ReviewDisputeRequest;
 import com.example.javaproject.dispute.service.DisputeService;
+import com.example.javaproject.entity.DisputeStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -76,21 +78,50 @@ public class DisputeController {
     }
 
     /**
-     * Lists disputes awaiting moderator or administrator review.
+     * Lists the disputes submitted by the authenticated account.
      *
-     * @return submitted disputes ordered by submission time
+     * @param authentication authenticated submitter
+     * @return the caller's disputes with their review outcomes, newest first
+     */
+    @GetMapping("/api/v1/disputes/mine")
+    @Operation(
+            summary = "List my disputes",
+            description = "Returns every dispute submitted by the authenticated user, newest first, including the review decision and comment once reviewed. Disputes by other users are never included.",
+            security = @SecurityRequirement(name = "bearerAuth"),
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "The caller's disputes; empty if none"),
+                    @ApiResponse(responseCode = "401", description = "Missing or invalid access token",
+                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+            })
+    public List<DisputeResponse> getMyDisputes(@Parameter(hidden = true) Authentication authentication) {
+        return disputeService.getDisputesOf(authentication.getName());
+    }
+
+    /**
+     * Lists disputes in one state for moderators or administrators.
+     *
+     * @param status dispute state to list; defaults to {@code SUBMITTED}
+     * @return the review queue (oldest first) or the review history (most recently reviewed first)
      */
     @GetMapping("/api/v1/moderation/disputes")
     @Operation(
-            summary = "List submitted disputes",
-            description = "Returns disputes awaiting a decision. Requires MODERATOR or ADMIN role.",
+            summary = "List disputes by status",
+            description = "Requires MODERATOR or ADMIN role. Without a status, returns the review queue: SUBMITTED disputes, oldest first. With status ACCEPTED or REJECTED, returns the review history, most recently reviewed first.",
             security = @SecurityRequirement(name = "bearerAuth"),
             responses = {
-                    @ApiResponse(responseCode = "200", description = "Submitted disputes"),
-                    @ApiResponse(responseCode = "403", description = "MODERATOR or ADMIN role required")
+                    @ApiResponse(responseCode = "200", description = "Disputes in the requested state"),
+                    @ApiResponse(responseCode = "400", description = "Unknown status value",
+                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                    @ApiResponse(responseCode = "401", description = "Missing or invalid access token",
+                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                    @ApiResponse(responseCode = "403", description = "MODERATOR or ADMIN role required",
+                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
             })
-    public List<DisputeResponse> getSubmittedDisputes() {
-        return disputeService.getSubmittedDisputes();
+    public List<DisputeResponse> getDisputes(
+            @Parameter(description = "Dispute state to list", example = "SUBMITTED")
+            @RequestParam(defaultValue = "SUBMITTED") DisputeStatus status
+    ) {
+        return disputeService.getDisputesByStatus(status);
     }
 
     /**

@@ -91,6 +91,43 @@ class ReportServiceTest {
     }
 
     @Test
+    void listsCallersReportsUsingTheirAccountId() {
+        User reporter = new User(EMAIL, "hash", UserRole.USER);
+        org.springframework.test.util.ReflectionTestUtils.setField(reporter, "id", 42L);
+        FraudCategory category = new FraudCategory("POLICE", "Politseitöötaja", "Politseinikuna esinev petis");
+        Report report = new Report(
+                reporter,
+                new PhoneNumber("+37251234567"),
+                category,
+                TODAY,
+                null,
+                CommunicationChannel.SMS,
+                "text message"
+        );
+        when(userRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(reporter));
+        when(reportRepository.findAllByReporterIdOrderByCreatedAtDescIdDesc(42L)).thenReturn(java.util.List.of(report));
+
+        var reports = reportService.getReportsOf(EMAIL);
+
+        assertThat(reports).singleElement().satisfies(response -> {
+            assertThat(response.phoneNumber()).isEqualTo("+37251234567");
+            assertThat(response.categoryCode()).isEqualTo("POLICE");
+            assertThat(response.communicationChannel()).isEqualTo(CommunicationChannel.SMS);
+            assertThat(response.description()).isEqualTo("text message");
+        });
+    }
+
+    @Test
+    void listingReportsForMissingAccountFails() {
+        when(userRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> reportService.getReportsOf(EMAIL))
+                .isInstanceOf(ReporterNotFoundException.class);
+
+        verify(reportRepository, never()).findAllByReporterIdOrderByCreatedAtDescIdDesc(any());
+    }
+
+    @Test
     void rejectsFutureIncidentDate() {
         CreateReportRequest request = new CreateReportRequest(
                 "+37251234567",
