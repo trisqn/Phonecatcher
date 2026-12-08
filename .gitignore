@@ -44,3 +44,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Local AI tool configuration ###
+.mcp.json

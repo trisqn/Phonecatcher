@@ -172,5 +172,19 @@ written to application logs.
 | Review a dispute | `PUT /api/v1/moderation/disputes/{disputeId}` | MODERATOR or ADMIN |
 | Manage categories and warning settings | `/api/v1/admin/**` | ADMIN |
 
-Warnings are risk information based on user-submitted reports, not proof of wrongdoing. The
-absence of a warning does not guarantee that a number is safe, and caller ID can be spoofed.
+## Known limitations
+
+- Warnings are risk information based on user-submitted reports, not proof of wrongdoing. The
+  backend does not verify reports or identify the owner of a number.
+- The absence of a warning does not guarantee that a number is safe, and caller ID can be spoofed.
+- Incoming calls are checked by the mobile app against its synchronized local copy; the backend
+  only offers synchronization and the manual number check.
+- Out of the MVP scope: e-mail verification, password reset, refresh tokens, external identity
+  providers, editing or deleting reports, file uploads and push notifications.
+- Access tokens cannot be revoked before they expire; a token of a deleted account is rejected
+  (`ACCOUNT_NOT_FOUND`).
+- Synchronization responses are not paginated; this is sufficient for the expected number of
+  warnings.
+- The daily expiration job evaluates all active warnings in one transaction with a query per
+  warning. Recalculation after a threshold change already uses a short transaction per number.
+- There is no endpoint for assigning roles; `MODERATOR` and `ADMIN` are granted in the database.
