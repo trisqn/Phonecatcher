@@ -5,7 +5,7 @@ import com.example.javaproject.category.dto.AdminCategoryResponse;
 import com.example.javaproject.category.dto.CreateCategoryRequest;
 import com.example.javaproject.category.dto.UpdateCategoryRequest;
 import com.example.javaproject.entity.FraudCategory;
-import com.example.javaproject.repository.FraudCategoryRepository;
+import com.example.javaproject.category.repository.FraudCategoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

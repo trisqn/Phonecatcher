@@ -1,6 +1,6 @@
 package com.example.javaproject.auth.security;
 
-import com.example.javaproject.repository.UserRepository;
+import com.example.javaproject.auth.repository.UserRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;

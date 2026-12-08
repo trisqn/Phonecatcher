@@ -1,6 +1,6 @@
 package com.example.javaproject.report.controller;
 
-import com.example.javaproject.auth.controller.AuthExceptionHandler;
+import com.example.javaproject.common.exception.ApiError;
 import com.example.javaproject.report.dto.CreateReportRequest;
 import com.example.javaproject.report.dto.ReportResponse;
 import com.example.javaproject.report.service.ReportService;
@@ -58,10 +58,10 @@ public class ReportController {
             responses = {
                     @ApiResponse(responseCode = "201", description = "Report created"),
                     @ApiResponse(responseCode = "400", description = "Invalid phone number, future incident date, or request validation failure",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "401", description = "Missing or invalid access token"),
                     @ApiResponse(responseCode = "404", description = "Category is unavailable",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+                            content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public ReportResponse createReport(
             @Valid @RequestBody CreateReportRequest request,
@@ -83,7 +83,7 @@ public class ReportController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "The caller's reports; empty if none"),
                     @ApiResponse(responseCode = "401", description = "Missing or invalid access token",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+                            content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public List<ReportResponse> getMyReports(@Parameter(hidden = true) Authentication authentication) {
         return reportService.getReportsOf(authentication.getName());

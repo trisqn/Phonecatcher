@@ -1,4 +1,4 @@
-package com.example.javaproject.repository;
+package com.example.javaproject.warning.repository;
 
 import com.example.javaproject.entity.Warning;
 import com.example.javaproject.entity.WarningStatus;

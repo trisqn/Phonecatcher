@@ -1,6 +1,6 @@
 package com.example.javaproject.dispute.controller;
 
-import com.example.javaproject.auth.controller.AuthExceptionHandler;
+import com.example.javaproject.common.exception.ApiError;
 import com.example.javaproject.dispute.dto.CreateDisputeRequest;
 import com.example.javaproject.dispute.dto.DisputeResponse;
 import com.example.javaproject.dispute.dto.ReviewDisputeRequest;
@@ -64,9 +64,9 @@ public class DisputeController {
                     @ApiResponse(responseCode = "201", description = "Dispute submitted"),
                     @ApiResponse(responseCode = "401", description = "Missing or invalid access token"),
                     @ApiResponse(responseCode = "404", description = "Warning does not exist",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "409", description = "Warning is not active or an open dispute already exists",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+                            content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public DisputeResponse submitDispute(
             @Parameter(description = "Identifier of the active warning being disputed", example = "1")
@@ -91,7 +91,7 @@ public class DisputeController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "The caller's disputes; empty if none"),
                     @ApiResponse(responseCode = "401", description = "Missing or invalid access token",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+                            content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public List<DisputeResponse> getMyDisputes(@Parameter(hidden = true) Authentication authentication) {
         return disputeService.getDisputesOf(authentication.getName());
@@ -111,11 +111,11 @@ public class DisputeController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Disputes in the requested state"),
                     @ApiResponse(responseCode = "400", description = "Unknown status value",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "401", description = "Missing or invalid access token",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "403", description = "MODERATOR or ADMIN role required",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+                            content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public List<DisputeResponse> getDisputes(
             @Parameter(description = "Dispute state to list", example = "SUBMITTED")
@@ -140,12 +140,12 @@ public class DisputeController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Dispute reviewed"),
                     @ApiResponse(responseCode = "400", description = "Invalid decision or missing review comment",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "403", description = "MODERATOR or ADMIN role required"),
                     @ApiResponse(responseCode = "404", description = "Dispute does not exist",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "409", description = "Dispute has already been reviewed",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+                            content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public DisputeResponse reviewDispute(
             @Parameter(description = "Identifier of the submitted dispute", example = "1")

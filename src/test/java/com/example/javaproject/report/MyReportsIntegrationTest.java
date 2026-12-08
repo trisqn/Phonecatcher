@@ -3,7 +3,7 @@ package com.example.javaproject.report;
 import com.example.javaproject.PostgresIntegrationTestBase;
 import com.example.javaproject.entity.User;
 import com.example.javaproject.entity.UserRole;
-import com.example.javaproject.repository.UserRepository;
+import com.example.javaproject.auth.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

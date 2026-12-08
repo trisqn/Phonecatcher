@@ -1,5 +1,6 @@
 package com.example.javaproject.auth.controller;
 
+import com.example.javaproject.common.exception.ApiError;
 import com.example.javaproject.auth.dto.LoginRequest;
 import com.example.javaproject.auth.dto.RegisterRequest;
 import com.example.javaproject.auth.dto.TokenResponse;
@@ -57,9 +58,9 @@ public class AuthController {
             responses = {
                     @ApiResponse(responseCode = "201", description = "Account created"),
                     @ApiResponse(responseCode = "400", description = "Email or password validation failed",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "409", description = "Email is already registered",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+                            content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public UserResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
@@ -79,9 +80,9 @@ public class AuthController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Authentication successful; returns a short-lived access token"),
                     @ApiResponse(responseCode = "400", description = "Request validation failed",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "401", description = "Invalid credentials",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+                            content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public TokenResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);

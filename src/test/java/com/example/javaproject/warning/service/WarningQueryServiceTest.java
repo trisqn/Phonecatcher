@@ -3,7 +3,7 @@ package com.example.javaproject.warning.service;
 import com.example.javaproject.entity.WarningStatus;
 import com.example.javaproject.phonenumber.service.InvalidPhoneNumberException;
 import com.example.javaproject.phonenumber.service.PhoneNumberNormalizer;
-import com.example.javaproject.repository.WarningRepository;
+import com.example.javaproject.warning.repository.WarningRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

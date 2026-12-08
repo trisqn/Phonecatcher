@@ -1,7 +1,7 @@
 package com.example.javaproject.warning.service;
 
 import com.example.javaproject.entity.WarningConfiguration;
-import com.example.javaproject.repository.WarningConfigurationRepository;
+import com.example.javaproject.warning.repository.WarningConfigurationRepository;
 import com.example.javaproject.warning.dto.WarningThresholdResponse;
 import com.example.javaproject.warning.dto.WarningExpirationResponse;
 import org.springframework.stereotype.Service;

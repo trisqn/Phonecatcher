@@ -4,7 +4,7 @@ import com.example.javaproject.auth.dto.RegisterRequest;
 import com.example.javaproject.auth.dto.LoginRequest;
 import com.example.javaproject.entity.User;
 import com.example.javaproject.entity.UserRole;
-import com.example.javaproject.repository.UserRepository;
+import com.example.javaproject.auth.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.AuthenticationManager;

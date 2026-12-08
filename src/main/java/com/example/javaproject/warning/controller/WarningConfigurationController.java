@@ -1,6 +1,6 @@
 package com.example.javaproject.warning.controller;
 
-import com.example.javaproject.auth.controller.AuthExceptionHandler;
+import com.example.javaproject.common.exception.ApiError;
 import com.example.javaproject.warning.dto.WarningThresholdRequest;
 import com.example.javaproject.warning.dto.WarningThresholdResponse;
 import com.example.javaproject.warning.dto.WarningExpirationRequest;
@@ -65,7 +65,7 @@ public class WarningConfigurationController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Threshold updated and warnings recalculated"),
                     @ApiResponse(responseCode = "400", description = "Threshold must be at least 2",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "403", description = "ADMIN role required")
             })
     public WarningThresholdResponse updateThreshold(@Valid @RequestBody WarningThresholdRequest request) {
@@ -96,7 +96,7 @@ public class WarningConfigurationController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Expiration period updated and active warnings reevaluated"),
                     @ApiResponse(responseCode = "400", description = "Expiration period is outside the allowed range",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "403", description = "ADMIN role required")
             })
     public WarningExpirationResponse updateExpirationPeriod(

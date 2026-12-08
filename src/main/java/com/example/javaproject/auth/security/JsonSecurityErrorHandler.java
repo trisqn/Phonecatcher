@@ -1,6 +1,6 @@
 package com.example.javaproject.auth.security;
 
-import com.example.javaproject.auth.controller.AuthExceptionHandler.ApiError;
+import com.example.javaproject.common.exception.ApiError;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

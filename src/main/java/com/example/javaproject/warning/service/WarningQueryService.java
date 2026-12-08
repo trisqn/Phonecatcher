@@ -3,7 +3,7 @@ package com.example.javaproject.warning.service;
 import com.example.javaproject.entity.WarningStatus;
 import com.example.javaproject.entity.Warning;
 import com.example.javaproject.phonenumber.service.PhoneNumberNormalizer;
-import com.example.javaproject.repository.WarningRepository;
+import com.example.javaproject.warning.repository.WarningRepository;
 import com.example.javaproject.warning.dto.PhoneNumberCheckResponse;
 import com.example.javaproject.warning.dto.WarningResponse;
 import com.example.javaproject.warning.dto.WarningSyncResponse;

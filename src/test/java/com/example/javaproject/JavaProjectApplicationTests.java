@@ -2,7 +2,7 @@ package com.example.javaproject;
 
 import com.zaxxer.hikari.HikariDataSource;
 import javax.sql.DataSource;
-import com.example.javaproject.repository.FraudCategoryRepository;
+import com.example.javaproject.category.repository.FraudCategoryRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

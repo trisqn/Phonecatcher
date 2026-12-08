@@ -1,6 +1,6 @@
 package com.example.javaproject.warning.controller;
 
-import com.example.javaproject.auth.controller.AuthExceptionHandler;
+import com.example.javaproject.common.exception.ApiError;
 import com.example.javaproject.warning.dto.PhoneNumberCheckResponse;
 import com.example.javaproject.warning.service.WarningQueryService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -48,7 +48,7 @@ public class PhoneNumberCheckController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Check result; warning is null if there is no active warning"),
                     @ApiResponse(responseCode = "400", description = "Not a valid international phone number",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+                            content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public PhoneNumberCheckResponse checkPhoneNumber(
             @Parameter(description = "Phone number including the international calling code", example = "+37255512345")

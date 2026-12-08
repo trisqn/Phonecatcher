@@ -1,4 +1,4 @@
-package com.example.javaproject.repository;
+package com.example.javaproject.phonenumber.repository;
 
 import com.example.javaproject.entity.PhoneNumber;
 import jakarta.persistence.LockModeType;

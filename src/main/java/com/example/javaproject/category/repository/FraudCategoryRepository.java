@@ -1,4 +1,4 @@
-package com.example.javaproject.repository;
+package com.example.javaproject.category.repository;
 
 import com.example.javaproject.entity.FraudCategory;
 import org.springframework.data.jpa.repository.JpaRepository;

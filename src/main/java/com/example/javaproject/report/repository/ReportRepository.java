@@ -1,4 +1,4 @@
-package com.example.javaproject.repository;
+package com.example.javaproject.report.repository;
 
 import com.example.javaproject.entity.Report;
 import org.springframework.data.jpa.repository.EntityGraph;

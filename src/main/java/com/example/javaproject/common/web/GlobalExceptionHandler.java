@@ -1,5 +1,6 @@
-package com.example.javaproject.auth.controller;
+package com.example.javaproject.common.web;
 
+import com.example.javaproject.common.exception.ApiError;
 import com.example.javaproject.auth.service.EmailAlreadyRegisteredException;
 import com.example.javaproject.auth.service.InvalidPasswordException;
 import com.example.javaproject.category.service.CategoryCodeAlreadyExistsException;
@@ -8,18 +9,16 @@ import com.example.javaproject.dispute.service.DisputeAlreadyReviewedException;
 import com.example.javaproject.dispute.service.DisputeNotFoundException;
 import com.example.javaproject.dispute.service.DuplicateOpenDisputeException;
 import com.example.javaproject.dispute.service.InvalidDisputeDecisionException;
-import com.example.javaproject.dispute.service.WarningNotActiveException;
-import com.example.javaproject.dispute.service.WarningNotFoundException;
+import com.example.javaproject.warning.service.WarningNotActiveException;
+import com.example.javaproject.warning.service.WarningNotFoundException;
 import com.example.javaproject.phonenumber.service.InvalidPhoneNumberException;
 import com.example.javaproject.report.service.CategoryNotAvailableException;
 import com.example.javaproject.report.service.IncidentDateInFutureException;
 import com.example.javaproject.auth.service.AccountNotFoundException;
 import com.example.javaproject.warning.service.InvalidSyncTimeException;
-import io.swagger.v3.oas.annotations.media.Schema;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -35,19 +34,22 @@ import java.util.Comparator;
 import java.util.stream.Collectors;
 
 /**
- * Converts application exceptions into the API's single error format: a stable code and one
+ * Outermost web layer: knows every module's exceptions and maps them to HTTP responses. Kept apart
+ * from {@link ApiError} so that modules depend only on the error format, never on this class.
+ *
+ * <p>Converts application exceptions into the API's single error format: a stable code and one
  * general, human-readable sentence. Internal details such as exception messages from libraries or
  * stack traces are never returned to the client.
  */
 @RestControllerAdvice
-public class AuthExceptionHandler {
+public class GlobalExceptionHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(AuthExceptionHandler.class);
+    private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
      * Creates the centralized API exception handler.
      */
-    public AuthExceptionHandler() {
+    public GlobalExceptionHandler() {
     }
 
     /**
@@ -256,51 +258,5 @@ public class AuthExceptionHandler {
 
     private static ResponseEntity<ApiError> error(HttpStatus status, String code, String message) {
         return ResponseEntity.status(status).body(new ApiError(code, message));
-    }
-
-    /**
-     * Error response shared by every REST endpoint, including authentication and authorization
-     * failures raised by the security filter chain.
-     *
-     * @param code stable machine-readable error identifier
-     * @param message one general, human-readable sentence
-     */
-    @Schema(description = "Standard API error response.")
-    public record ApiError(
-            @Schema(description = "Stable machine-readable error identifier.", example = "VALIDATION_FAILED")
-            String code,
-            @Schema(description = "General human-readable message.",
-                    example = "Invalid request: email must be a well-formed email address")
-            String message
-    ) {
-
-        /** Response for a request without valid authentication. */
-        public static final ApiError UNAUTHORIZED = new ApiError("UNAUTHORIZED", "Authentication is required");
-
-        /** Response for an authenticated request lacking the required role. */
-        public static final ApiError FORBIDDEN = new ApiError("FORBIDDEN", "Access is denied");
-
-        /** Response for an unexpected server failure. */
-        public static final ApiError INTERNAL_ERROR = new ApiError("INTERNAL_ERROR", "Internal server error");
-
-        /**
-         * Builds a generic error for an HTTP status, using the status name as code and its reason
-         * phrase as message.
-         *
-         * @param statusCode HTTP status of the failure
-         * @return the generic error for that status
-         */
-        public static ApiError forStatus(HttpStatusCode statusCode) {
-            HttpStatus status = HttpStatus.resolve(statusCode.value());
-            if (status == null) {
-                return statusCode.is5xxServerError() ? INTERNAL_ERROR : new ApiError("ERROR", "Request failed");
-            }
-            return switch (status) {
-                case UNAUTHORIZED -> UNAUTHORIZED;
-                case FORBIDDEN -> FORBIDDEN;
-                case INTERNAL_SERVER_ERROR -> INTERNAL_ERROR;
-                default -> new ApiError(status.name(), status.getReasonPhrase());
-            };
-        }
     }
 }

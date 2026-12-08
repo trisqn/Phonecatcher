@@ -1,4 +1,4 @@
-package com.example.javaproject.repository;
+package com.example.javaproject.dispute.repository;
 
 import com.example.javaproject.entity.Dispute;
 import com.example.javaproject.entity.DisputeStatus;

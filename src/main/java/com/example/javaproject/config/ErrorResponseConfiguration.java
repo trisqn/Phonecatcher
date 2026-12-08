@@ -1,6 +1,6 @@
 package com.example.javaproject.config;
 
-import com.example.javaproject.auth.controller.AuthExceptionHandler.ApiError;
+import com.example.javaproject.common.exception.ApiError;
 import org.springframework.boot.web.error.ErrorAttributeOptions;
 import org.springframework.boot.webmvc.error.DefaultErrorAttributes;
 import org.springframework.boot.webmvc.error.ErrorAttributes;
@@ -14,7 +14,7 @@ import java.util.Map;
 
 /**
  * Reduces Spring Boot's {@code /error} response to the standard {@code code} and {@code message}
- * fields. Errors raised inside controllers are handled earlier by {@code AuthExceptionHandler}; this
+ * fields. Errors raised inside controllers are handled earlier by {@code GlobalExceptionHandler}; this
  * covers failures that never reach a controller, such as exceptions thrown by servlet filters.
  */
 @Configuration(proxyBeanMethods = false)

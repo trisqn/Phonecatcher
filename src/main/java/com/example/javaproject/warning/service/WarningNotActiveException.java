@@ -1,4 +1,4 @@
-package com.example.javaproject.dispute.service;
+package com.example.javaproject.warning.service;
 
 /**
  * Indicates that a dispute cannot be submitted because the warning is inactive.

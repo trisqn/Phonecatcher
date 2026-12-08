@@ -7,7 +7,7 @@ import com.example.javaproject.auth.dto.UserResponse;
 import com.example.javaproject.auth.security.AccountPrincipal;
 import com.example.javaproject.entity.User;
 import com.example.javaproject.entity.UserRole;
-import com.example.javaproject.repository.UserRepository;
+import com.example.javaproject.auth.repository.UserRepository;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;

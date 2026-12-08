@@ -1,12 +1,14 @@
 package com.example.javaproject.dispute.service;
 
+import com.example.javaproject.warning.service.WarningNotFoundException;
+import com.example.javaproject.warning.service.WarningNotActiveException;
 import com.example.javaproject.auth.service.AccountNotFoundException;
 import com.example.javaproject.entity.Dispute;
 import com.example.javaproject.entity.DisputeStatus;
 import com.example.javaproject.entity.WarningStatus;
-import com.example.javaproject.repository.DisputeRepository;
-import com.example.javaproject.repository.UserRepository;
-import com.example.javaproject.repository.WarningRepository;
+import com.example.javaproject.dispute.repository.DisputeRepository;
+import com.example.javaproject.auth.repository.UserRepository;
+import com.example.javaproject.warning.repository.WarningRepository;
 import com.example.javaproject.dispute.dto.DisputeResponse;
 import com.example.javaproject.dispute.dto.ReviewDisputeRequest;
 import com.example.javaproject.dispute.service.InvalidDisputeDecisionException;

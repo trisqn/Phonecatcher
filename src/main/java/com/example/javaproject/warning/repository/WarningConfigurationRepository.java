@@ -1,4 +1,4 @@
-package com.example.javaproject.repository;
+package com.example.javaproject.warning.repository;
 
 import com.example.javaproject.entity.WarningConfiguration;
 import org.springframework.data.jpa.repository.JpaRepository;

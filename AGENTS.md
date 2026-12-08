@@ -75,8 +75,8 @@ Agent ei tohi lisada MVP-st välja jäetud funktsionaalsust ilma selge ülesande
 
 Projektis kasutatakse eelistatult järgmisi tehnoloogiaid:
 
-- Java 21;
-- Spring Boot 3;
+- Java 25;
+- Spring Boot 4;
 - Gradle Wrapper;
 - Gradle Groovy DSL, kui projektis ei ole juba valitud Kotlin DSL-i;
 - Spring Web;

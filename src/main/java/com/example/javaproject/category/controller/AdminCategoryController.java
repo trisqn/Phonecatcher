@@ -1,6 +1,6 @@
 package com.example.javaproject.category.controller;
 
-import com.example.javaproject.auth.controller.AuthExceptionHandler;
+import com.example.javaproject.common.exception.ApiError;
 import com.example.javaproject.category.dto.AdminCategoryResponse;
 import com.example.javaproject.category.dto.CreateCategoryRequest;
 import com.example.javaproject.category.dto.UpdateCategoryRequest;
@@ -74,9 +74,9 @@ public class AdminCategoryController {
             responses = {
                     @ApiResponse(responseCode = "201", description = "Category created"),
                     @ApiResponse(responseCode = "400", description = "Request validation failed",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "409", description = "Category code already exists",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+                            content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public AdminCategoryResponse createCategory(@Valid @RequestBody CreateCategoryRequest request) {
         return categoryService.createCategory(request);
@@ -97,9 +97,9 @@ public class AdminCategoryController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Category updated"),
                     @ApiResponse(responseCode = "400", description = "Request validation failed",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class))),
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "404", description = "Category does not exist",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+                            content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public AdminCategoryResponse updateCategory(
             @Parameter(description = "Category identifier", example = "1") @PathVariable Long id,
@@ -122,7 +122,7 @@ public class AdminCategoryController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Category deactivated"),
                     @ApiResponse(responseCode = "404", description = "Category does not exist",
-                            content = @Content(schema = @Schema(implementation = AuthExceptionHandler.ApiError.class)))
+                            content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public AdminCategoryResponse deactivateCategory(
             @Parameter(description = "Category identifier", example = "1") @PathVariable Long id

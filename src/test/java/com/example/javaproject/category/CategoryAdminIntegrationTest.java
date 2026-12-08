@@ -2,7 +2,7 @@ package com.example.javaproject.category;
 
 import com.example.javaproject.PostgresIntegrationTestBase;
 import com.example.javaproject.entity.FraudCategory;
-import com.example.javaproject.repository.FraudCategoryRepository;
+import com.example.javaproject.category.repository.FraudCategoryRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

@@ -1,4 +1,4 @@
-package com.example.javaproject.auth.controller;
+package com.example.javaproject.common.web;
 
 import com.example.javaproject.PostgresIntegrationTestBase;
 import io.restassured.http.ContentType;

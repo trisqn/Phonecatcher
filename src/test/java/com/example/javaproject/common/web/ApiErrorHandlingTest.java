@@ -1,11 +1,12 @@
-package com.example.javaproject.auth.controller;
+package com.example.javaproject.common.web;
 
+import com.example.javaproject.auth.controller.AuthController;
 import com.example.javaproject.auth.dto.LoginRequest;
 import com.example.javaproject.auth.security.SecurityConfig;
 import com.example.javaproject.auth.service.AuthService;
 import com.example.javaproject.dispute.controller.DisputeController;
 import com.example.javaproject.dispute.service.DisputeService;
-import com.example.javaproject.repository.UserRepository;
+import com.example.javaproject.auth.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;

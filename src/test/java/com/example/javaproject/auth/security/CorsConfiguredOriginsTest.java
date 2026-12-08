@@ -2,7 +2,7 @@ package com.example.javaproject.auth.security;
 
 import com.example.javaproject.auth.controller.AuthController;
 import com.example.javaproject.auth.service.AuthService;
-import com.example.javaproject.repository.UserRepository;
+import com.example.javaproject.auth.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;

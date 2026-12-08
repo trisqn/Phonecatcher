@@ -1,4 +1,4 @@
-package com.example.javaproject.dispute.service;
+package com.example.javaproject.warning.service;
 
 /**
  * Indicates that a requested warning does not exist.
