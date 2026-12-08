@@ -12,6 +12,7 @@ import com.example.javaproject.warning.repository.WarningRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -46,6 +47,7 @@ class WarningServiceTest {
     private WarningService warningService;
     private PhoneNumberRepository phoneNumberRepository;
     private PlatformTransactionManager transactionManager;
+    private ApplicationEventPublisher eventPublisher;
     private WarningConfigurationRepository configurationRepository;
     private PhoneNumber phoneNumber;
     private FraudCategory police;
@@ -57,6 +59,7 @@ class WarningServiceTest {
         categoryRepository = mock(FraudCategoryRepository.class);
         phoneNumberRepository = mock(PhoneNumberRepository.class);
         transactionManager = mock(PlatformTransactionManager.class);
+        eventPublisher = mock(ApplicationEventPublisher.class);
         configurationRepository = mock(WarningConfigurationRepository.class);
 
         phoneNumber = withId(new PhoneNumber("+37251234567"), PHONE_NUMBER_ID);
@@ -81,7 +84,8 @@ class WarningServiceTest {
                 phoneNumberRepository,
                 categoryRepository,
                 Clock.fixed(NOW, ZoneOffset.UTC),
-                transactionManager
+                transactionManager,
+                eventPublisher
         );
     }
 
@@ -154,6 +158,7 @@ class WarningServiceTest {
         assertThat(changed).isEqualTo(1);
         assertThat(active.getStatus()).isEqualTo(WarningStatus.EXPIRED);
         assertThat(active.getDeactivatedAt()).isEqualTo(NOW);
+        verify(eventPublisher).publishEvent(new WarningDeactivatedEvent(active.getId(), WarningStatus.EXPIRED));
     }
 
     @Test
@@ -165,6 +170,7 @@ class WarningServiceTest {
 
         assertThat(changed).isZero();
         assertThat(active.getStatus()).isEqualTo(WarningStatus.ACTIVE);
+        verify(eventPublisher, never()).publishEvent(any(WarningDeactivatedEvent.class));
     }
 
     @Test
@@ -176,6 +182,7 @@ class WarningServiceTest {
 
         assertThat(changed).isEqualTo(1);
         assertThat(active.getStatus()).isEqualTo(WarningStatus.THRESHOLD_NOT_MET);
+        verify(eventPublisher).publishEvent(new WarningDeactivatedEvent(active.getId(), WarningStatus.THRESHOLD_NOT_MET));
     }
 
     @Test
@@ -235,7 +242,7 @@ class WarningServiceTest {
     private Warning givenActiveWarningForExpirationJob() {
         Warning warning = givenActiveWarning(police);
         when(warningRepository.findIdsByStatus(WarningStatus.ACTIVE)).thenReturn(List.of(100L));
-        when(warningRepository.findById(100L)).thenReturn(Optional.of(warning));
+        when(warningRepository.findPhoneNumberIdById(100L)).thenReturn(Optional.of(PHONE_NUMBER_ID));
         when(warningRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(warning));
         return warning;
     }

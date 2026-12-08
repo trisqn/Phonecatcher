@@ -6,6 +6,7 @@ import com.example.javaproject.dispute.repository.DisputeRepository;
 import com.example.javaproject.auth.repository.UserRepository;
 import com.example.javaproject.warning.repository.WarningRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -38,7 +39,8 @@ class DisputeServiceTest {
                 disputeRepository,
                 mock(WarningRepository.class),
                 userRepository,
-                Clock.fixed(Instant.parse("2026-11-25T10:00:00Z"), ZoneOffset.UTC)
+                Clock.fixed(Instant.parse("2026-11-25T10:00:00Z"), ZoneOffset.UTC),
+                mock(ApplicationEventPublisher.class)
         );
     }
 

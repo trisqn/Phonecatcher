@@ -68,7 +68,7 @@ Internal details (exception messages, stack traces, paths) are never returned.
 
 Common codes: `VALIDATION_FAILED`, `MALFORMED_REQUEST`, `INVALID_PARAMETER`, `INVALID_PHONE_NUMBER`, `INVALID_CREDENTIALS`,
 `UNAUTHORIZED`, `FORBIDDEN`, `RESOURCE_NOT_FOUND`, `CATEGORY_NOT_FOUND`, `DISPUTE_CONFLICT`,
-`INTERNAL_ERROR`.
+`CONCURRENT_MODIFICATION` (409: the record was changed by a simultaneous request), `INTERNAL_ERROR`.
 
 ### Manual number check
 
@@ -109,6 +109,15 @@ The initial warning threshold is two distinct reporting users per phone number. 
 inactivity expiration is 60 days. Admins can update both settings; changing either triggers
 recalculation as documented in Swagger.
 
+A dispute can only change an active warning. When a warning stops being active (withdrawn through
+an accepted dispute, expired, or below the threshold), its disputes still awaiting review are
+closed automatically with status `CLOSED`, no reviewer and an explanatory comment, so they leave
+the review queue.
+
+Category updates use optimistic locking: `PUT /api/v1/admin/categories/{id}` must carry the
+`version` returned when the category was read. If another administrator changed the category in
+the meantime, the update is rejected with `409 CONCURRENT_MODIFICATION`; reload and try again.
+
 To grant a local development account the `ADMIN` role, register it first and update its role in
 the local PostgreSQL database. Never expose this operation through public self-registration.
 
@@ -141,6 +150,11 @@ The tests follow the test pyramid:
 - **Integration tests** use PostgreSQL 16 through Testcontainers and require Docker. They cover
   Flyway migrations, the counted-report SQL query, constraints, security (401/403) and the HTTP
   API through MockMvc.
+- **Concurrency tests** (`ConcurrencyIntegrationTest`) release several threads at the same moment:
+  simultaneous first reports of a new number must all succeed and create exactly one active
+  warning, and simultaneous reviews of one dispute must let exactly one moderator decide while the
+  others receive `409 DISPUTE_CONFLICT`, and simultaneous creation of one category code must create
+  it once while the others receive `409 CATEGORY_CODE_ALREADY_EXISTS`.
 - **End-to-end tests** (`ScamReportEndToEndTest`, RestAssured) start the whole application on a
   random port. The first flow covers registration, login, report submission by two users, warning
   creation, manual check and initial synchronization. The second covers dispute submission, a
@@ -168,7 +182,7 @@ written to application logs.
 | Synchronize warnings | `GET /api/v1/sync/warnings` | Public |
 | Submit a dispute | `POST /api/v1/warnings/{warningId}/disputes` | JWT |
 | List my disputes with review outcome | `GET /api/v1/disputes/mine` | JWT |
-| Dispute queue (`SUBMITTED`, default) or history (`?status=ACCEPTED` / `REJECTED`) | `GET /api/v1/moderation/disputes` | MODERATOR or ADMIN |
+| Dispute queue (`SUBMITTED`, default) or history (`?status=ACCEPTED` / `REJECTED` / `CLOSED`) | `GET /api/v1/moderation/disputes` | MODERATOR or ADMIN |
 | Review a dispute | `PUT /api/v1/moderation/disputes/{disputeId}` | MODERATOR or ADMIN |
 | Manage categories and warning settings | `/api/v1/admin/**` | ADMIN |
 

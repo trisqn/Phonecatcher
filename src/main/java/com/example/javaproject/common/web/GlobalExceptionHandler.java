@@ -21,6 +21,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
@@ -144,6 +145,20 @@ public class GlobalExceptionHandler {
             DuplicateOpenDisputeException.class})
     ResponseEntity<ApiError> handleDisputeConflict(RuntimeException exception) {
         return error(HttpStatus.CONFLICT, "DISPUTE_CONFLICT", exception.getMessage());
+    }
+
+    /**
+     * Maps an optimistic-locking conflict to an HTTP conflict response: the record was changed by
+     * another request after this one read it, so the change was not applied.
+     *
+     * @param exception optimistic-locking failure
+     * @return the API error response
+     */
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    ResponseEntity<ApiError> handleConcurrentModification(ObjectOptimisticLockingFailureException exception) {
+        logger.warn("Concurrent modification rejected: entity={}", exception.getPersistentClassName());
+        return error(HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION",
+                "The resource was changed by another request; reload it and try again");
     }
 
     /**

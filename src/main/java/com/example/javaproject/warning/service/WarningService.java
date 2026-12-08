@@ -10,6 +10,7 @@ import com.example.javaproject.warning.repository.WarningConfigurationRepository
 import com.example.javaproject.warning.repository.WarningRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +38,7 @@ public class WarningService {
     private final Clock clock;
     private final WarningRules rules = new WarningRules();
     private final TransactionTemplate transactionTemplate;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * Creates the service with repositories and a timestamp source.
@@ -47,6 +49,7 @@ public class WarningService {
      * @param categoryRepository category details used for warning titles
      * @param clock source of business-operation timestamps
      * @param transactionManager used to give each number of a bulk recalculation its own transaction
+     * @param eventPublisher announces warnings that stopped being active
      */
     public WarningService(
             WarningRepository warningRepository,
@@ -54,7 +57,8 @@ public class WarningService {
             PhoneNumberRepository phoneNumberRepository,
             FraudCategoryRepository categoryRepository,
             Clock clock,
-            PlatformTransactionManager transactionManager
+            PlatformTransactionManager transactionManager,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.warningRepository = warningRepository;
         this.configurationRepository = configurationRepository;
@@ -62,6 +66,7 @@ public class WarningService {
         this.categoryRepository = categoryRepository;
         this.clock = clock;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -142,9 +147,9 @@ public class WarningService {
         int updatedWarnings = 0;
 
         for (Long warningId : warningRepository.findIdsByStatus(WarningStatus.ACTIVE)) {
-            Warning warning = warningRepository.findById(warningId)
+            // Read only the id: an unlocked copy of the warning would make the locked read stale.
+            Long phoneNumberId = warningRepository.findPhoneNumberIdById(warningId)
                     .orElseThrow(() -> new IllegalStateException("Warning no longer exists"));
-            Long phoneNumberId = warning.getPhoneNumber().getId();
             phoneNumberRepository.findByIdForUpdate(phoneNumberId)
                     .orElseThrow(() -> new IllegalStateException("Phone number no longer exists"));
             Warning lockedWarning = warningRepository.findByIdForUpdate(warningId)
@@ -159,6 +164,7 @@ public class WarningService {
                 updatedWarnings++;
             } else if (rules.isExpired(tallies, now, expirationDays)) {
                 lockedWarning.expire(now);
+                eventPublisher.publishEvent(new WarningDeactivatedEvent(warningId, lockedWarning.getStatus()));
                 updatedWarnings++;
                 logger.info(
                         "Warning expired: warningId={}, phoneNumberId={}, expirationDays={}",
@@ -204,6 +210,7 @@ public class WarningService {
 
     private void deactivateBelowThreshold(Warning warning, long reportCount, int threshold, Instant now) {
         warning.markThresholdNotMet(now);
+        eventPublisher.publishEvent(new WarningDeactivatedEvent(warning.getId(), warning.getStatus()));
         logger.info(
                 "Warning deactivated because it no longer meets threshold: warningId={}, phoneNumberId={}, reportCount={}, threshold={}",
                 warning.getId(),

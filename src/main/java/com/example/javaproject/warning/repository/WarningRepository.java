@@ -87,6 +87,16 @@ public interface WarningRepository extends JpaRepository<Warning, Long> {
     List<Long> findIdsByStatus(@Param("status") WarningStatus status);
 
     /**
+     * Reads only the phone-number id of a warning, without loading the warning itself, so that the
+     * warning is first loaded by the locked read and therefore current.
+     *
+     * @param id warning identifier
+     * @return the warning's phone-number id, if the warning exists
+     */
+    @Query("select warning.phoneNumber.id from Warning warning where warning.id = :id")
+    Optional<Long> findPhoneNumberIdById(@Param("id") Long id);
+
+    /**
      * Locks a warning row while state-changing business logic runs.
      *
      * @param id warning identifier

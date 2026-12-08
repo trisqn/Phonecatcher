@@ -106,7 +106,7 @@ public class DisputeController {
     @GetMapping("/api/v1/moderation/disputes")
     @Operation(
             summary = "List disputes by status",
-            description = "Requires MODERATOR or ADMIN role. Without a status, returns the review queue: SUBMITTED disputes, oldest first. With status ACCEPTED or REJECTED, returns the review history, most recently reviewed first.",
+            description = "Requires MODERATOR or ADMIN role. Without a status, returns the review queue: SUBMITTED disputes, oldest first. With status ACCEPTED or REJECTED, returns the review history, most recently reviewed first. With status CLOSED, returns disputes closed automatically because their warning stopped being active.",
             security = @SecurityRequirement(name = "bearerAuth"),
             responses = {
                     @ApiResponse(responseCode = "200", description = "Disputes in the requested state"),

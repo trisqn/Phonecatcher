@@ -52,13 +52,15 @@ class CategoryAdminIntegrationTest extends PostgresIntegrationTestBase {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code").value("TEST_SCAMMER"))
-                .andExpect(jsonPath("$.active").value(true));
+                .andExpect(jsonPath("$.active").value(true))
+                .andExpect(jsonPath("$.version").value(0));
 
         FraudCategory category = categoryRepository.findByCode("TEST_SCAMMER").orElseThrow();
 
         mockMvc.perform(delete("/api/v1/admin/categories/{id}", category.getId()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.active").value(false));
+                .andExpect(jsonPath("$.active").value(false))
+                .andExpect(jsonPath("$.version").value(1));
 
         assertThat(categoryRepository.existsById(category.getId())).isTrue();
         assertThat(categoryRepository.findById(category.getId()).orElseThrow().isActive()).isFalse();
@@ -73,16 +75,57 @@ class CategoryAdminIntegrationTest extends PostgresIntegrationTestBase {
                                 {
                                   "name": "Updated test scammer",
                                   "warningTitle": "Updated warning title",
-                                  "active": true
+                                  "active": true,
+                                  "version": 1
                                 }
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Updated test scammer"))
-                .andExpect(jsonPath("$.active").value(true));
+                .andExpect(jsonPath("$.active").value(true))
+                .andExpect(jsonPath("$.version").value(2));
 
         mockMvc.perform(get("/api/v1/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.code == 'TEST_SCAMMER')]").isNotEmpty());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void updateBasedOnAnOutdatedVersionIsRejectedAndDoesNotOverwriteTheEarlierChange() throws Exception {
+        FraudCategory category = categoryRepository.saveAndFlush(
+                new FraudCategory("EDITED_TWICE", "Original name", "Original warning"));
+
+        // Both administrators read version 0. The first one saves...
+        mockMvc.perform(put("/api/v1/admin/categories/{id}", category.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(categoryUpdate("First admin's name", 0)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1));
+
+        // ...and the second one, still holding version 0, must not overwrite that change.
+        mockMvc.perform(put("/api/v1/admin/categories/{id}", category.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(categoryUpdate("Second admin's name", 0)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONCURRENT_MODIFICATION"));
+
+        assertThat(categoryRepository.findById(category.getId()).orElseThrow().getName())
+                .isEqualTo("First admin's name");
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void updateWithoutVersionIsRejectedAsInvalid() throws Exception {
+        FraudCategory category = categoryRepository.saveAndFlush(
+                new FraudCategory("NO_VERSION", "Name", "Warning"));
+
+        mockMvc.perform(put("/api/v1/admin/categories/{id}", category.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Name", "warningTitle": "Warning", "active": true}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
     @Test
@@ -101,5 +144,11 @@ class CategoryAdminIntegrationTest extends PostgresIntegrationTestBase {
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CATEGORY_CODE_ALREADY_EXISTS"));
+    }
+
+    private static String categoryUpdate(String name, long version) {
+        return """
+                {"name": "%s", "warningTitle": "Warning title", "active": true, "version": %d}
+                """.formatted(name, version);
     }
 }

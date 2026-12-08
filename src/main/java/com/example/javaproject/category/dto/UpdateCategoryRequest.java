@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * @param name human-readable category name
  * @param warningTitle title displayed on warnings for this category
  * @param active whether new reports may use the category
+ * @param version version of the category the change is based on, as last read by the client
  */
 @Schema(description = "Editable category fields. Setting active=false deactivates the category without deleting history.")
 public record UpdateCategoryRequest(
@@ -19,6 +20,8 @@ public record UpdateCategoryRequest(
         @Schema(description = "Title shown on warnings for this category.", example = "Scammer posing as a utility worker")
         @NotBlank @Size(max = 200) String warningTitle,
         @Schema(description = "Whether the category can be selected in new reports.", example = "true")
-        @NotNull Boolean active
+        @NotNull Boolean active,
+        @Schema(description = "Version of the category as last read by the client. If another administrator has changed the category since, the update is rejected with 409 CONCURRENT_MODIFICATION.", example = "0")
+        @NotNull Long version
 ) {
 }

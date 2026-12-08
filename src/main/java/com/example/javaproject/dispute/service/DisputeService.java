@@ -2,9 +2,11 @@ package com.example.javaproject.dispute.service;
 
 import com.example.javaproject.warning.service.WarningNotFoundException;
 import com.example.javaproject.warning.service.WarningNotActiveException;
+import com.example.javaproject.warning.service.WarningDeactivatedEvent;
 import com.example.javaproject.auth.service.AccountNotFoundException;
 import com.example.javaproject.entity.Dispute;
 import com.example.javaproject.entity.DisputeStatus;
+import com.example.javaproject.entity.Warning;
 import com.example.javaproject.entity.WarningStatus;
 import com.example.javaproject.dispute.repository.DisputeRepository;
 import com.example.javaproject.auth.repository.UserRepository;
@@ -14,6 +16,8 @@ import com.example.javaproject.dispute.dto.ReviewDisputeRequest;
 import com.example.javaproject.dispute.service.InvalidDisputeDecisionException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.slf4j.Logger;
@@ -35,6 +39,7 @@ public class DisputeService {
     private final WarningRepository warningRepository;
     private final UserRepository userRepository;
     private final Clock clock;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * Creates the service with its repositories and clock.
@@ -43,17 +48,20 @@ public class DisputeService {
      * @param warningRepository persistent warning storage
      * @param userRepository persistent account storage
      * @param clock source of timestamps for dispute operations
+     * @param eventPublisher announces warnings withdrawn by an accepted dispute
      */
     public DisputeService(
             DisputeRepository disputeRepository,
             WarningRepository warningRepository,
             UserRepository userRepository,
-            Clock clock
+            Clock clock,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.disputeRepository = disputeRepository;
         this.warningRepository = warningRepository;
         this.userRepository = userRepository;
         this.clock = clock;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -156,12 +164,7 @@ public class DisputeService {
             String reviewerEmail,
             ReviewDisputeRequest request
     ) {
-        var existingDispute = disputeRepository.findById(disputeId)
-                .orElseThrow(() -> new DisputeNotFoundException(disputeId));
-        Long warningId = existingDispute.getWarning().getId();
-        var warning = warningRepository.findByIdForUpdate(warningId)
-                .orElseThrow(() -> new WarningNotFoundException(warningId));
-        var dispute = disputeRepository.findByIdForUpdate(disputeId)
+        Dispute dispute = disputeRepository.findById(disputeId)
                 .orElseThrow(() -> new DisputeNotFoundException(disputeId));
         if (dispute.getStatus() != DisputeStatus.SUBMITTED) {
             throw new DisputeAlreadyReviewedException();
@@ -176,17 +179,28 @@ public class DisputeService {
             throw new InvalidDisputeDecisionException();
         }
 
+        Warning warning = dispute.getWarning();
+        if (decision == DisputeStatus.ACCEPTED && warning.getStatus() != WarningStatus.ACTIVE) {
+            throw new WarningNotActiveException();
+        }
+
         dispute.review(reviewer, decision, request.reviewComment().trim(), clock.instant());
+        // Optimistic locking: flushing now checks the dispute's version. If another moderator
+        // decided it after it was read above, the update matches no row and this review fails.
+        try {
+            disputeRepository.saveAndFlush(dispute);
+        } catch (ObjectOptimisticLockingFailureException exception) {
+            logger.warn("Concurrent dispute review rejected: disputeId={}, reviewerId={}", disputeId, reviewer.getId());
+            throw new DisputeAlreadyReviewedException();
+        }
         if (decision == DisputeStatus.ACCEPTED) {
-            if (warning.getStatus() != WarningStatus.ACTIVE) {
-                throw new WarningNotActiveException();
-            }
             warning.withdraw(clock.instant());
+            eventPublisher.publishEvent(new WarningDeactivatedEvent(warning.getId(), warning.getStatus()));
         }
         logger.info(
                 "Dispute reviewed: disputeId={}, warningId={}, reviewerId={}, decision={}",
                 disputeId,
-                warningId,
+                warning.getId(),
                 reviewer.getId(),
                 decision
         );

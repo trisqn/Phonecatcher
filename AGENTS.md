@@ -300,7 +300,8 @@ Vaidlustuse staatused:
 
 - SUBMITTED;
 - ACCEPTED;
-- REJECTED.
+- REJECTED;
+- CLOSED (suletud automaatselt ilma otsuseta, sest hoiatus ei ole enam aktiivne).
 
 ---
 
@@ -396,6 +397,7 @@ Kui projektis valitakse teistsugune definitsioon, tuleb korraga uuendada seda fa
 - Tagasivõetud hoiatusele määratakse deactivatedAt ja uuendatakse updatedAt.
 - Menetlemise kommentaar on kohustuslik.
 - Menetluse ajalugu säilitatakse.
+- Kui hoiatus muutub mitteaktiivseks (WITHDRAWN, EXPIRED või THRESHOLD_NOT_MET), suletakse selle hoiatuse kõik SUBMITTED vaidlustused automaatselt CLOSED olekusse ilma läbivaatajata, automaatse kommentaariga.
 
 ### 7.9. Uue hoiatuse loomine pärast deaktiveerimist
 

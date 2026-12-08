@@ -13,6 +13,7 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -72,6 +73,10 @@ public class Dispute {
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
 
+    @Version
+    @Column(nullable = false)
+    private long version;
+
     /**
      * Creates a dispute awaiting moderator review.
      *
@@ -105,5 +110,22 @@ public class Dispute {
         this.status = decision;
         this.reviewComment = reviewComment;
         this.reviewedAt = reviewedAt;
+    }
+
+    /**
+     * Closes a dispute that is still awaiting review because its warning is no longer active, so
+     * there is nothing left to decide. No reviewer is recorded.
+     *
+     * @param reason explanation recorded as the review comment
+     * @param closedAt time of closing
+     * @throws IllegalStateException if this dispute has already been reviewed or closed
+     */
+    public void close(String reason, Instant closedAt) {
+        if (status != DisputeStatus.SUBMITTED) {
+            throw new IllegalStateException("Only submitted disputes can be closed");
+        }
+        this.status = DisputeStatus.CLOSED;
+        this.reviewComment = reason;
+        this.reviewedAt = closedAt;
     }
 }

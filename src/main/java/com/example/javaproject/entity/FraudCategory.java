@@ -7,6 +7,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -57,6 +58,10 @@ public class FraudCategory {
     @Column(name = "updated_at", nullable = false)
     @LastModifiedDate
     private Instant updatedAt;
+
+    @Version
+    @Column(nullable = false)
+    private long version;
 
     /**
      * Creates an active category.

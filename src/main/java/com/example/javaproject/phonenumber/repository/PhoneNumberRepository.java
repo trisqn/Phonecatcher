@@ -3,9 +3,12 @@ package com.example.javaproject.phonenumber.repository;
 import com.example.javaproject.entity.PhoneNumber;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Lock;
+
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,6 +28,24 @@ public interface PhoneNumberRepository extends JpaRepository<PhoneNumber, Long> 
     Optional<PhoneNumber> findByNormalizedNumberForUpdate(
             @Param("normalizedNumber") String normalizedNumber
     );
+
+    /**
+     * Inserts a phone number unless it already exists. Unlike a plain insert, two transactions adding
+     * the same new number at once do not fail: the second waits for the first to commit and then
+     * inserts nothing. Afterwards the row exists and can be locked with
+     * {@link #findByNormalizedNumberForUpdate(String)}.
+     *
+     * @param normalizedNumber normalized E.164 number
+     * @param createdAt creation time to store if the row is inserted
+     * @return 1 if the row was inserted, 0 if it already existed
+     */
+    @Modifying
+    @Query(value = """
+            INSERT INTO phone_number (normalized_number, created_at)
+            VALUES (:normalizedNumber, :createdAt)
+            ON CONFLICT (normalized_number) DO NOTHING
+            """, nativeQuery = true)
+    int insertIfAbsent(@Param("normalizedNumber") String normalizedNumber, @Param("createdAt") Instant createdAt);
 
     /**
      * Finds and locks a phone-number row by its identifier.

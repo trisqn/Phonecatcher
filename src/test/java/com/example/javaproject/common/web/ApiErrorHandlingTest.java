@@ -118,6 +118,21 @@ class ApiErrorHandlingTest {
     }
 
     @Test
+    void optimisticLockingConflictReturnsConflictInsteadOfInternalError() throws Exception {
+        given(authService.login(any(LoginRequest.class)))
+                .willThrow(new org.springframework.orm.ObjectOptimisticLockingFailureException("Warning", 1L));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_CREDENTIALS))
+                .andExpect(status().isConflict())
+                .andExpect(content().json("""
+                        {"code": "CONCURRENT_MODIFICATION",
+                         "message": "The resource was changed by another request; reload it and try again"}
+                        """, org.springframework.test.json.JsonCompareMode.STRICT));
+    }
+
+    @Test
     void unexpectedFailureReturnsInternalErrorWithoutDetails() throws Exception {
         given(authService.login(any(LoginRequest.class)))
                 .willThrow(new IllegalStateException("database password is hunter2"));

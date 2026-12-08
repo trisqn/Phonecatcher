@@ -4,13 +4,9 @@ import com.example.javaproject.entity.Dispute;
 import com.example.javaproject.entity.DisputeStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Persistence operations for disputes, including locked moderation reads.
@@ -59,12 +55,11 @@ public interface DisputeRepository extends JpaRepository<Dispute, Long> {
     List<Dispute> findAllBySubmitterIdOrderBySubmittedAtDescIdDesc(Long submitterId);
 
     /**
-     * Locks a dispute row while a moderator records a decision.
+     * Finds a warning's disputes in one status, for example those still awaiting review.
      *
-     * @param id dispute identifier
-     * @return the locked dispute, if it exists
+     * @param warningId warning identifier
+     * @param status dispute status
+     * @return matching disputes
      */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select dispute from Dispute dispute where dispute.id = :id")
-    Optional<Dispute> findByIdForUpdate(@Param("id") Long id);
+    List<Dispute> findAllByWarningIdAndStatus(Long warningId, DisputeStatus status);
 }

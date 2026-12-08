@@ -9,5 +9,7 @@ public enum DisputeStatus {
     /** Accepted by a moderator. */
     ACCEPTED,
     /** Rejected by a moderator. */
-    REJECTED
+    REJECTED,
+    /** Closed without a moderator decision because the warning stopped being active. */
+    CLOSED
 }

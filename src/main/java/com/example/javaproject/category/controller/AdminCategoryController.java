@@ -93,12 +93,14 @@ public class AdminCategoryController {
     @PutMapping("/{id}")
     @Operation(
             summary = "Update or reactivate a category",
-            description = "Updates its display name, warning title, and active state. Use active=false to deactivate and active=true to reactivate. Reports already linked to it are retained.",
+            description = "Updates its display name, warning title, and active state. Use active=false to deactivate and active=true to reactivate. Reports already linked to it are retained. The request must carry the version from the last read; if the category changed since, the update is rejected with 409.",
             responses = {
                     @ApiResponse(responseCode = "200", description = "Category updated"),
                     @ApiResponse(responseCode = "400", description = "Request validation failed",
                             content = @Content(schema = @Schema(implementation = ApiError.class))),
                     @ApiResponse(responseCode = "404", description = "Category does not exist",
+                            content = @Content(schema = @Schema(implementation = ApiError.class))),
+                    @ApiResponse(responseCode = "409", description = "The category was changed by another administrator since it was read; reload it and try again",
                             content = @Content(schema = @Schema(implementation = ApiError.class)))
             })
     public AdminCategoryResponse updateCategory(

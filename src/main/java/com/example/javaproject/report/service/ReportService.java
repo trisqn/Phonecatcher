@@ -89,8 +89,11 @@ public class ReportService {
                 .orElseThrow(() -> new CategoryNotAvailableException(categoryCode));
 
         String normalizedNumber = phoneNumberNormalizer.normalize(request.phoneNumber());
+        // Insert-if-absent first: a missing row cannot be locked, so two first reports of the same
+        // new number would otherwise both insert it and one would fail on the unique constraint.
+        phoneNumberRepository.insertIfAbsent(normalizedNumber, clock.instant());
         PhoneNumber phoneNumber = phoneNumberRepository.findByNormalizedNumberForUpdate(normalizedNumber)
-                .orElseGet(() -> phoneNumberRepository.saveAndFlush(new PhoneNumber(normalizedNumber)));
+                .orElseThrow(() -> new IllegalStateException("Phone number was not stored"));
 
         Report report = reportRepository.save(new Report(
                 reporter,
