@@ -11,7 +11,9 @@ import com.example.javaproject.warning.repository.WarningRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -34,6 +36,7 @@ public class WarningService {
     private final FraudCategoryRepository categoryRepository;
     private final Clock clock;
     private final WarningRules rules = new WarningRules();
+    private final TransactionTemplate transactionTemplate;
 
     /**
      * Creates the service with repositories and a timestamp source.
@@ -43,19 +46,22 @@ public class WarningService {
      * @param phoneNumberRepository phone numbers to recalculate
      * @param categoryRepository category details used for warning titles
      * @param clock source of business-operation timestamps
+     * @param transactionManager used to give each number of a bulk recalculation its own transaction
      */
     public WarningService(
             WarningRepository warningRepository,
             WarningConfigurationRepository configurationRepository,
             PhoneNumberRepository phoneNumberRepository,
             FraudCategoryRepository categoryRepository,
-            Clock clock
+            Clock clock,
+            PlatformTransactionManager transactionManager
     ) {
         this.warningRepository = warningRepository;
         this.configurationRepository = configurationRepository;
         this.phoneNumberRepository = phoneNumberRepository;
         this.categoryRepository = categoryRepository;
         this.clock = clock;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
     /**
@@ -66,9 +72,44 @@ public class WarningService {
      */
     @Transactional
     public void recalculateForPhoneNumber(Long phoneNumberId) {
+        recalculate(phoneNumberId, getThreshold());
+    }
+
+    /**
+     * Recalculates every known phone number, for example after the threshold changed.
+     *
+     * <p>Not one long transaction: each number is recalculated in its own short transaction, so its
+     * row lock is held only while that number is processed and report submission is not blocked for
+     * the whole run. The threshold is read once. A number whose recalculation fails is logged and
+     * skipped; its next report recalculates it again. When called inside an existing transaction,
+     * the work joins that transaction instead.
+     *
+     * @return number of phone numbers whose recalculation failed
+     */
+    public int recalculateAllPhoneNumbers() {
+        int threshold = getThreshold();
+        List<Long> phoneNumberIds = phoneNumberRepository.findAllIds();
+        int failed = 0;
+        for (Long phoneNumberId : phoneNumberIds) {
+            try {
+                transactionTemplate.executeWithoutResult(status -> recalculate(phoneNumberId, threshold));
+            } catch (RuntimeException exception) {
+                failed++;
+                logger.error("Warning recalculation failed: phoneNumberId={}", phoneNumberId, exception);
+            }
+        }
+        logger.info(
+                "Warning recalculation completed: phoneNumbers={}, failed={}, threshold={}",
+                phoneNumberIds.size(),
+                failed,
+                threshold
+        );
+        return failed;
+    }
+
+    private void recalculate(Long phoneNumberId, int threshold) {
         phoneNumberRepository.findByIdForUpdate(phoneNumberId)
                 .orElseThrow(() -> new IllegalStateException("Phone number no longer exists"));
-        int threshold = getThreshold();
         List<WarningRules.CategoryTally> tallies = loadTallies(phoneNumberId);
         Warning activeWarning = warningRepository
                 .findFirstByPhoneNumberIdAndStatus(phoneNumberId, WarningStatus.ACTIVE)
@@ -85,16 +126,6 @@ public class WarningService {
             case WarningRules.Decision.DeactivateBelowThreshold deactivate ->
                     deactivateBelowThreshold(activeWarning, rules.totalReports(tallies), threshold, clock.instant());
             case WarningRules.Decision.ChangeCategory change -> changeCategory(activeWarning, change.categoryId());
-        }
-    }
-
-    /**
-     * Recalculates warning eligibility for all known phone numbers.
-     */
-    @Transactional
-    public void recalculateAllPhoneNumbers() {
-        for (Long phoneNumberId : phoneNumberRepository.findAllIds()) {
-            recalculateForPhoneNumber(phoneNumberId);
         }
     }
 

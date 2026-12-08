@@ -2,11 +2,14 @@ package com.example.javaproject.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Id;
 import jakarta.persistence.Version;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.Getter;
+
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Instant;
 
@@ -14,6 +17,7 @@ import java.time.Instant;
  * Singleton database configuration for report thresholds and warning expiration.
  */
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "warning_configuration")
 @Getter
 public class WarningConfiguration {
@@ -31,6 +35,7 @@ public class WarningConfiguration {
     private int expirationDays;
 
     @Column(name = "updated_at", nullable = false)
+    @LastModifiedDate
     private Instant updatedAt;
 
     @Version
@@ -44,22 +49,20 @@ public class WarningConfiguration {
     }
 
     /**
-     * Changes the report threshold and records the update time.
+     * Changes the report threshold. The update time is recorded by auditing when the change is flushed.
      *
      * @param reportThreshold minimum distinct reporter count
      */
     public void setReportThreshold(int reportThreshold) {
         this.reportThreshold = reportThreshold;
-        this.updatedAt = Instant.now();
     }
 
     /**
-     * Changes the warning inactivity period and records the update time.
+     * Changes the warning inactivity period. The update time is recorded by auditing when the change is flushed.
      *
      * @param expirationDays number of days before an inactive warning expires
      */
     public void setExpirationDays(int expirationDays) {
         this.expirationDays = expirationDays;
-        this.updatedAt = Instant.now();
     }
 }

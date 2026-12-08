@@ -2,15 +2,18 @@ package com.example.javaproject.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Instant;
 import java.util.regex.Pattern;
@@ -19,6 +22,7 @@ import java.util.regex.Pattern;
  * A unique phone number stored in normalized international E.164 format.
  */
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(
         name = "phone_number",
         uniqueConstraints = @UniqueConstraint(
@@ -40,6 +44,7 @@ public class PhoneNumber {
     private String normalizedNumber;
 
     @Column(name = "created_at", nullable = false, updatable = false)
+    @CreatedDate
     private Instant createdAt;
 
     /**
@@ -54,12 +59,4 @@ public class PhoneNumber {
         }
         this.normalizedNumber = normalizedNumber;
     }
-
-    @PrePersist
-    void setCreatedAt() {
-        if (createdAt == null) {
-            createdAt = Instant.now();
-        }
-    }
-
 }

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -27,6 +28,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,6 +44,9 @@ class WarningServiceTest {
     private WarningRepository warningRepository;
     private FraudCategoryRepository categoryRepository;
     private WarningService warningService;
+    private PhoneNumberRepository phoneNumberRepository;
+    private PlatformTransactionManager transactionManager;
+    private WarningConfigurationRepository configurationRepository;
     private PhoneNumber phoneNumber;
     private FraudCategory police;
     private FraudCategory bank;
@@ -50,8 +55,9 @@ class WarningServiceTest {
     void setUp() {
         warningRepository = mock(WarningRepository.class);
         categoryRepository = mock(FraudCategoryRepository.class);
-        PhoneNumberRepository phoneNumberRepository = mock(PhoneNumberRepository.class);
-        WarningConfigurationRepository configurationRepository = mock(WarningConfigurationRepository.class);
+        phoneNumberRepository = mock(PhoneNumberRepository.class);
+        transactionManager = mock(PlatformTransactionManager.class);
+        configurationRepository = mock(WarningConfigurationRepository.class);
 
         phoneNumber = withId(new PhoneNumber("+37251234567"), PHONE_NUMBER_ID);
         police = withId(new FraudCategory("POLICE", "Politseitöötaja", "Politseinikuna esinev petis"), 1L);
@@ -74,7 +80,8 @@ class WarningServiceTest {
                 configurationRepository,
                 phoneNumberRepository,
                 categoryRepository,
-                Clock.fixed(NOW, ZoneOffset.UTC)
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                transactionManager
         );
     }
 
@@ -169,6 +176,48 @@ class WarningServiceTest {
 
         assertThat(changed).isEqualTo(1);
         assertThat(active.getStatus()).isEqualTo(WarningStatus.THRESHOLD_NOT_MET);
+    }
+
+    @Test
+    void bulkRecalculationGivesEveryPhoneNumberItsOwnTransaction() {
+        when(phoneNumberRepository.findAllIds()).thenReturn(List.of(PHONE_NUMBER_ID, 6L, 7L));
+        for (long id : new long[] {6L, 7L}) {
+            when(phoneNumberRepository.findByIdForUpdate(id)).thenReturn(Optional.of(phoneNumber));
+        }
+        givenNoActiveWarning();
+        when(warningRepository.findCurrentReportCounts(anyLong(), any())).thenReturn(List.of());
+
+        int failed = warningService.recalculateAllPhoneNumbers();
+
+        assertThat(failed).isZero();
+        verify(transactionManager, times(3)).getTransaction(any());
+        verify(transactionManager, times(3)).commit(any());
+    }
+
+    @Test
+    void bulkRecalculationSkipsAFailingNumberAndContinuesWithTheRest() {
+        when(phoneNumberRepository.findAllIds()).thenReturn(List.of(6L, PHONE_NUMBER_ID));
+        when(phoneNumberRepository.findByIdForUpdate(6L)).thenReturn(Optional.empty());
+        givenNoActiveWarning();
+        givenCounts(count(1L, 2, NOW));
+
+        int failed = warningService.recalculateAllPhoneNumbers();
+
+        assertThat(failed).isEqualTo(1);
+        verify(transactionManager).rollback(any());
+        verify(transactionManager).commit(any());
+        verify(warningRepository).save(any(Warning.class));
+    }
+
+    @Test
+    void bulkRecalculationReadsThresholdOnceForAllNumbers() {
+        when(phoneNumberRepository.findAllIds()).thenReturn(List.of(PHONE_NUMBER_ID, PHONE_NUMBER_ID, PHONE_NUMBER_ID));
+        givenNoActiveWarning();
+        when(warningRepository.findCurrentReportCounts(anyLong(), any())).thenReturn(List.of());
+
+        warningService.recalculateAllPhoneNumbers();
+
+        verify(configurationRepository, times(1)).findById(WarningConfiguration.SINGLETON_ID);
     }
 
     private void givenNoActiveWarning() {

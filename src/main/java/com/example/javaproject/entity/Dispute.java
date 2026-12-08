@@ -2,6 +2,7 @@ package com.example.javaproject.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
@@ -11,11 +12,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Instant;
 
@@ -23,6 +26,7 @@ import java.time.Instant;
  * A user's challenge to an active warning, including its moderation outcome.
  */
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(
         name = "dispute",
         indexes = {
@@ -62,6 +66,7 @@ public class Dispute {
     private String reviewComment;
 
     @Column(name = "submitted_at", nullable = false, updatable = false)
+    @CreatedDate
     private Instant submittedAt;
 
     @Column(name = "reviewed_at")
@@ -78,13 +83,6 @@ public class Dispute {
         this.warning = warning;
         this.submitter = submitter;
         this.reason = reason;
-    }
-
-    @PrePersist
-    void setSubmittedAt() {
-        if (submittedAt == null) {
-            submittedAt = Instant.now();
-        }
     }
 
     /**

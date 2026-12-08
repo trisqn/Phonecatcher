@@ -2,16 +2,19 @@ package com.example.javaproject.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Instant;
 
@@ -19,6 +22,7 @@ import java.time.Instant;
  * An account that can submit reports and hold an application role.
  */
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "app_user")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -42,6 +46,7 @@ public class User {
     private boolean enabled = true;
 
     @Column(name = "created_at", nullable = false, updatable = false)
+    @CreatedDate
     private Instant createdAt;
 
     /**
@@ -56,12 +61,4 @@ public class User {
         this.passwordHash = passwordHash;
         this.role = role;
     }
-
-    @PrePersist
-    void setCreatedAt() {
-        if (createdAt == null) {
-            createdAt = Instant.now();
-        }
-    }
-
 }
