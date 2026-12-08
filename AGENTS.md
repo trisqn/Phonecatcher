@@ -95,7 +95,6 @@ Projektis kasutatakse eelistatult järgmisi tehnoloogiaid:
 - Spring Security Test;
 - Testcontainers PostgreSQL;
 - RestAssured E2E testide jaoks;
-- JaCoCo testikatte mõõtmiseks;
 - Docker Compose kohaliku PostgreSQL-i käivitamiseks;
 - Google libphonenumber telefoninumbrite normaliseerimiseks, kui sõltuvus on projektis heaks kiidetud.
 
@@ -791,7 +790,6 @@ Kõik käsud peavad kasutama Gradle Wrapperit, mitte eeldama süsteemset Gradle'
 - Iga uue sõltuvuse puhul kontrolli selle eesmärki, litsentsi ja vajalikkust.
 - Testide tavakäsk peab töötama puhtas checkout'is.
 - Soovitatud kontroll enne muudatuse lõpetamist on vähemalt clean test või projekti kokkulepitud check task.
-- JaCoCo raport peab olema eraldi genereeritav või check protsessi osa vastavalt projekti konfiguratsioonile.
 
 ---
 

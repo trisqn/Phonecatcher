@@ -14,14 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * Calculates warning eligibility, updates warning states, and expires inactive warnings.
@@ -38,6 +33,7 @@ public class WarningService {
     private final PhoneNumberRepository phoneNumberRepository;
     private final FraudCategoryRepository categoryRepository;
     private final Clock clock;
+    private final WarningRules rules = new WarningRules();
 
     /**
      * Creates the service with repositories and a timestamp source.
@@ -63,7 +59,8 @@ public class WarningService {
     }
 
     /**
-     * Recalculates warning eligibility and dominant category for a phone number.
+     * Recalculates warning eligibility and dominant category for a phone number and applies the
+     * resulting decision: create a warning, deactivate it, change its category or leave it as is.
      *
      * @param phoneNumberId phone-number identifier to recalculate
      */
@@ -72,53 +69,23 @@ public class WarningService {
         phoneNumberRepository.findByIdForUpdate(phoneNumberId)
                 .orElseThrow(() -> new IllegalStateException("Phone number no longer exists"));
         int threshold = getThreshold();
-        Instant after = latestDeactivation(phoneNumberId);
-        List<WarningRepository.CategoryReportCount> counts =
-                warningRepository.findCurrentReportCounts(phoneNumberId, after);
-        long totalReports = counts.stream().mapToLong(WarningRepository.CategoryReportCount::getReportCount).sum();
-
+        List<WarningRules.CategoryTally> tallies = loadTallies(phoneNumberId);
         Warning activeWarning = warningRepository
                 .findFirstByPhoneNumberIdAndStatus(phoneNumberId, WarningStatus.ACTIVE)
                 .orElse(null);
+        Long activeCategoryId = activeWarning == null ? null : activeWarning.getDominantCategory().getId();
 
-        if (activeWarning != null) {
-            if (totalReports < threshold) {
-                activeWarning.markThresholdNotMet(clock.instant());
-                logger.info(
-                        "Warning deactivated because it no longer meets threshold: warningId={}, phoneNumberId={}, reportCount={}, threshold={}",
-                        activeWarning.getId(),
-                        phoneNumberId,
-                        totalReports,
-                        threshold
-                );
-                return;
+        switch (rules.evaluate(tallies, threshold, activeCategoryId)) {
+            case WarningRules.Decision.NoWarning noWarning -> {
             }
-            updateDominantCategory(activeWarning, counts);
-            return;
+            case WarningRules.Decision.KeepCategory keepCategory -> {
+            }
+            case WarningRules.Decision.Create create ->
+                    createWarning(phoneNumberId, create.categoryId(), rules.totalReports(tallies));
+            case WarningRules.Decision.DeactivateBelowThreshold deactivate ->
+                    deactivateBelowThreshold(activeWarning, rules.totalReports(tallies), threshold, clock.instant());
+            case WarningRules.Decision.ChangeCategory change -> changeCategory(activeWarning, change.categoryId());
         }
-
-        if (totalReports < threshold) {
-            return;
-        }
-
-        WarningRepository.CategoryReportCount dominantCount = chooseDominantCategory(counts);
-        FraudCategory dominantCategory = categoryRepository.findById(dominantCount.getCategoryId())
-                .orElseThrow(() -> new IllegalStateException("Report category no longer exists"));
-        var phoneNumber = phoneNumberRepository.findById(phoneNumberId)
-                .orElseThrow(() -> new IllegalStateException("Phone number no longer exists"));
-        Warning warning = warningRepository.save(new Warning(
-                phoneNumber,
-                dominantCategory,
-                dominantCategory.getWarningTitle(),
-                clock.instant()
-        ));
-        logger.info(
-                "Warning created: warningId={}, phoneNumberId={}, categoryId={}, reportCount={}",
-                warning.getId(),
-                phoneNumberId,
-                dominantCategory.getId(),
-                totalReports
-        );
     }
 
     /**
@@ -155,31 +122,11 @@ public class WarningService {
                 continue;
             }
 
-            List<WarningRepository.CategoryReportCount> counts = warningRepository.findCurrentReportCounts(
-                    phoneNumberId,
-                    latestDeactivation(phoneNumberId)
-            );
-            long totalReports = counts.stream()
-                    .mapToLong(WarningRepository.CategoryReportCount::getReportCount)
-                    .sum();
-            if (totalReports < threshold) {
-                lockedWarning.markThresholdNotMet(now);
+            List<WarningRules.CategoryTally> tallies = loadTallies(phoneNumberId);
+            if (!rules.meetsThreshold(tallies, threshold)) {
+                deactivateBelowThreshold(lockedWarning, rules.totalReports(tallies), threshold, now);
                 updatedWarnings++;
-                logger.info(
-                        "Warning deactivated because it no longer meets threshold: warningId={}, phoneNumberId={}, reportCount={}, threshold={}",
-                        warningId,
-                        phoneNumberId,
-                        totalReports,
-                        threshold
-                );
-                continue;
-            }
-
-            Instant latestReportAt = counts.stream()
-                    .map(WarningRepository.CategoryReportCount::getLatestReportAt)
-                    .max(Instant::compareTo)
-                    .orElseThrow(() -> new IllegalStateException("Active warning has no qualifying reports"));
-            if (!latestReportAt.isAfter(now.minus(Duration.ofDays(expirationDays)))) {
+            } else if (rules.isExpired(tallies, now, expirationDays)) {
                 lockedWarning.expire(now);
                 updatedWarnings++;
                 logger.info(
@@ -191,6 +138,65 @@ public class WarningService {
             }
         }
         return updatedWarnings;
+    }
+
+    private List<WarningRules.CategoryTally> loadTallies(Long phoneNumberId) {
+        return warningRepository.findCurrentReportCounts(phoneNumberId, latestDeactivation(phoneNumberId)).stream()
+                .map(count -> new WarningRules.CategoryTally(
+                        count.getCategoryId(),
+                        count.getReportCount(),
+                        count.getFirstReportAt(),
+                        count.getFirstReportId(),
+                        count.getLatestReportAt()
+                ))
+                .toList();
+    }
+
+    private void createWarning(Long phoneNumberId, Long categoryId, long reportCount) {
+        FraudCategory dominantCategory = findCategory(categoryId);
+        var phoneNumber = phoneNumberRepository.findById(phoneNumberId)
+                .orElseThrow(() -> new IllegalStateException("Phone number no longer exists"));
+        Warning warning = warningRepository.save(new Warning(
+                phoneNumber,
+                dominantCategory,
+                dominantCategory.getWarningTitle(),
+                clock.instant()
+        ));
+        logger.info(
+                "Warning created: warningId={}, phoneNumberId={}, categoryId={}, reportCount={}",
+                warning.getId(),
+                phoneNumberId,
+                dominantCategory.getId(),
+                reportCount
+        );
+    }
+
+    private void deactivateBelowThreshold(Warning warning, long reportCount, int threshold, Instant now) {
+        warning.markThresholdNotMet(now);
+        logger.info(
+                "Warning deactivated because it no longer meets threshold: warningId={}, phoneNumberId={}, reportCount={}, threshold={}",
+                warning.getId(),
+                warning.getPhoneNumber().getId(),
+                reportCount,
+                threshold
+        );
+    }
+
+    private void changeCategory(Warning warning, Long categoryId) {
+        FraudCategory category = findCategory(categoryId);
+        Long previousCategoryId = warning.getDominantCategory().getId();
+        warning.updateDominantCategory(category);
+        logger.info(
+                "Warning dominant category changed: warningId={}, previousCategoryId={}, categoryId={}",
+                warning.getId(),
+                previousCategoryId,
+                category.getId()
+        );
+    }
+
+    private FraudCategory findCategory(Long categoryId) {
+        return categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new IllegalStateException("Report category no longer exists"));
     }
 
     private int getThreshold() {
@@ -213,50 +219,5 @@ public class WarningService {
                 )
                 .map(Warning::getDeactivatedAt)
                 .orElse(null);
-    }
-
-    private void updateDominantCategory(
-            Warning warning,
-            List<WarningRepository.CategoryReportCount> counts
-    ) {
-        Map<Long, WarningRepository.CategoryReportCount> countsByCategory = counts.stream()
-                .collect(Collectors.toMap(
-                        WarningRepository.CategoryReportCount::getCategoryId,
-                        Function.identity()
-                ));
-        WarningRepository.CategoryReportCount current = countsByCategory.get(
-                warning.getDominantCategory().getId()
-        );
-        WarningRepository.CategoryReportCount dominant = chooseDominantCategory(counts);
-        long currentCount = current == null ? 0 : current.getReportCount();
-        if (dominant.getReportCount() > currentCount) {
-            FraudCategory category = categoryRepository.findById(dominant.getCategoryId())
-                    .orElseThrow(() -> new IllegalStateException("Report category no longer exists"));
-            Long previousCategoryId = warning.getDominantCategory().getId();
-            warning.updateDominantCategory(category);
-            logger.info(
-                    "Warning dominant category changed: warningId={}, previousCategoryId={}, categoryId={}",
-                    warning.getId(),
-                    previousCategoryId,
-                    category.getId()
-            );
-        }
-    }
-
-    private WarningRepository.CategoryReportCount chooseDominantCategory(
-            List<WarningRepository.CategoryReportCount> counts
-    ) {
-        return counts.stream()
-                .max(Comparator
-                        .comparingLong(WarningRepository.CategoryReportCount::getReportCount)
-                        .thenComparing(
-                                WarningRepository.CategoryReportCount::getFirstReportAt,
-                                Comparator.reverseOrder()
-                        )
-                        .thenComparing(
-                                WarningRepository.CategoryReportCount::getFirstReportId,
-                                Comparator.reverseOrder()
-                        ))
-                .orElseThrow(() -> new IllegalStateException("Cannot choose a category without reports"));
     }
 }

@@ -132,11 +132,20 @@ Run the complete test suite:
 ./gradlew test
 ```
 
-Unit tests cover isolated business logic. Integration and end-to-end tests use PostgreSQL 16
-through Testcontainers and require Docker. The end-to-end test exercises registration, login,
-report submission by two users, warning creation, public lookup, and initial synchronization.
-A second end-to-end test exercises dispute submission, moderator acceptance, warning withdrawal,
-and incremental synchronization of the withdrawn state.
+The tests follow the test pyramid:
+
+- **Unit tests** (JUnit 5, Mockito, AssertJ) need neither Spring nor a database. The warning
+  rules (threshold, dominant category, tie-breaking, expiration cutoff) live in the plain class
+  `WarningRules` and are tested in `WarningRulesTest`; `WarningServiceTest` checks that the service
+  applies those decisions.
+- **Integration tests** use PostgreSQL 16 through Testcontainers and require Docker. They cover
+  Flyway migrations, the counted-report SQL query, constraints, security (401/403) and the HTTP
+  API through MockMvc.
+- **End-to-end tests** (`ScamReportEndToEndTest`, RestAssured) start the whole application on a
+  random port. The first flow covers registration, login, report submission by two users, warning
+  creation, manual check and initial synchronization. The second covers dispute submission, a
+  regular user being refused the review, moderator acceptance, warning withdrawal and incremental
+  synchronization of the withdrawn state.
 
 ## Logging
 

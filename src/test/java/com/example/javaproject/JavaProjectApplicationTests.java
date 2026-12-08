@@ -1,5 +1,7 @@
 package com.example.javaproject;
 
+import com.zaxxer.hikari.HikariDataSource;
+import javax.sql.DataSource;
 import com.example.javaproject.repository.FraudCategoryRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,8 +27,20 @@ class JavaProjectApplicationTests extends PostgresIntegrationTestBase {
     @Autowired
     private FraudCategoryRepository fraudCategoryRepository;
 
+    @Autowired
+    private DataSource dataSource;
+
     @Test
     void contextLoads() {
+    }
+
+    @Test
+    void integrationTestsUseTheThrowawayTestcontainersDatabase() {
+        assertThat(dataSource).isInstanceOf(HikariDataSource.class);
+        String jdbcUrl = ((HikariDataSource) dataSource).getJdbcUrl();
+
+        assertThat(jdbcUrl).isEqualTo(POSTGRES.getJdbcUrl());
+        assertThat(jdbcUrl).doesNotContain("no-test-database.invalid");
     }
 
     @Test
